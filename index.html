@@ -129,7 +129,7 @@ html[dir=rtl] .eye{right:auto;left:0}
 <div id="dash" class="screen">
   <div class="top">
     <div class="brand"><i></i>EL-LITHY</div>
-    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v5</span><button id="out">خروج</button></div>
+    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v6</span><button id="out">خروج</button></div>
   </div>
   <div class="grid" id="grid"></div>
 </div>
@@ -169,6 +169,18 @@ html[dir=rtl] .eye{right:auto;left:0}
     <label>ملاحظات</label><textarea id="xNotes"></textarea>
     <div class="err" id="xErr"></div>
     <div class="acts"><button id="xCancel">إلغاء</button><button id="xArch" style="display:none"></button><button class="gold" id="xSave">حفظ</button></div>
+  </div></div>
+</div>
+<div id="settings" class="screen">
+  <div class="top"><div class="brand"><button id="sBack" style="border:0;font-size:22px">→</button>الإعدادات</div></div>
+  <div class="bar"><div class="empty" style="padding:6px 0 0;text-align:right">قوائم الاختيار اللي بتظهر في كل الأقسام بتتعدّل من هنا. حذف عنصر من القائمة ما بيمسحش السجلات القديمة.</div></div>
+  <div class="list" id="sList"></div>
+  <div class="modal" id="sModal"><div class="sheet">
+    <h3 id="sT"></h3>
+    <div class="chips" id="sChips" style="margin:12px 0"></div>
+    <label>إضافة عنصر جديد</label>
+    <div class="row2" style="grid-template-columns:1fr auto"><input id="sNew" placeholder="اكتب الاسم ثم اضغط إضافة" autocomplete="off"><button class="gold" id="sAdd">إضافة</button></div>
+    <div class="acts"><button id="sDone">تم</button></div>
   </div></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -280,7 +292,7 @@ const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2600)}
 const who=()=>user?user.email.split("@")[0]:"?";
 function audit(docId,action,before,after,col="clients"){try{fb.FS.addDoc(fb.FS.collection(db,"audit"),{col,docId,action,by:who(),at:fb.FS.serverTimestamp(),before:before||null,after:after||null}).catch(()=>{})}catch(e){}}
-document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===1?openClients():i===2?openFactories():toast("هذا القسم قيد البناء"));
+document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===1?openClients():i===2?openFactories():i===8?openSettings():toast("هذا القسم قيد البناء"));
 function openClients(){
   show("clients");
   if(!db){toast("الاتصال بالخادم غير مُعدّ");return}
@@ -340,7 +352,7 @@ let prods=DEFP,facs=[],unsubF=null,unsubS=null,fEd=null,fLogoV="",fArchV=false;
 function openFactories(){
   show("factories");
   if(!db){toast("الاتصال بالخادم غير مُعدّ");return}
-  if(!unsubS){const r=fb.FS.doc(db,"settings","lists");unsubS=fb.FS.onSnapshot(r,d=>{if(d.exists()&&d.data().products)prods=d.data().products;else if(!d.metadata.fromCache)fb.FS.setDoc(r,{products:DEFP},{merge:true}).catch(()=>{})})}
+  startLists();
   if(!unsubF){unsubF=fb.FS.onSnapshot(fb.FS.query(fb.FS.collection(db,"factories"),fb.FS.orderBy("name")),{includeMetadataChanges:true},sn=>{facs=sn.docs.map(d=>({id:d.id,_p:d.metadata.hasPendingWrites,...d.data()}));renderF()},()=>toast("تعذّر تحميل المصانع"))}
   renderF();
 }
@@ -400,6 +412,56 @@ $("xArch").onclick=()=>{
   audit(fEd.id,to==="archived"?"archive":"restore",{status:fEd.status},{status:to},"factories");
   closeF();
 };
+
+// ===== الإعدادات (قوائم الاختيار) =====
+const LDEF={
+  products:DEFP,
+  sizes:["2","4","6","8","10","12","14","16 (S)","18 (M)","20 (L)","22 (XL)","24","26","28","30","32"],
+  fabrics:["سنجل بيكا","سمر بيكا","بيكا ضهر ميلتون","سمر ميلتون","ميلتون","جبردين","قطن","روزالين","جينز"],
+  blends:["5%","30%","50%","100%"],
+  colors:["أحمر","أزرق","سماوي","كحلي","أبيض","أسود","رمادي","أخضر","أصفر","بيج","بني","وردي","برتقالي"],
+  cats:["حكومي"],
+  expcats:["نقل","شحن","أجور","تصنيع","مشتريات","صيانة","تشغيل","مصاريف إدارية","أخرى"],
+  pay:["نقدي","تحويل بنكي","محفظة إلكترونية"]
+};
+const LNAME={products:"المنتجات",sizes:"المقاسات",fabrics:"أنواع الخامات",blends:"نسب الخلط",colors:"الألوان",cats:"فئات السنتر (حكومي / مدارس خاصة)",expcats:"تصنيفات المصروفات",pay:"طرق الدفع"};
+let LISTS={...LDEF},sKey=null;
+function startLists(){
+  if(unsubS||!db)return;
+  const r=fb.FS.doc(db,"settings","lists");
+  unsubS=fb.FS.onSnapshot(r,d=>{
+    const x=d.exists()?d.data():{};LISTS={...LDEF};
+    for(const k in LDEF)if(Array.isArray(x[k]))LISTS[k]=x[k];
+    prods=LISTS.products;
+    if(!d.exists()&&!d.metadata.fromCache)fb.FS.setDoc(r,LDEF,{merge:true}).catch(()=>{});
+    if($("settings").classList.contains("on")){renderS();if(sKey)renderSM()}
+  });
+}
+function openSettings(){show("settings");if(!db){toast("الاتصال بالخادم غير مُعدّ");return}startLists();renderS()}
+function renderS(){
+  $("sList").innerHTML=Object.keys(LDEF).map(k=>`<button class="cc" data-k="${k}"><div class="inf"><b>${LNAME[k]}</b><span class="tag">${LISTS[k].length}</span><div class="m">${LISTS[k].slice(0,6).map(esc).join(" • ")}${LISTS[k].length>6?" …":""}</div></div></button>`).join("");
+  $("sList").querySelectorAll(".cc").forEach(b=>b.onclick=()=>{sKey=b.dataset.k;$("sT").textContent=LNAME[sKey];renderSM();$("sModal").classList.add("on")});
+}
+function renderSM(){
+  $("sChips").innerHTML=LISTS[sKey].map((x,i)=>`<button class="chip" data-i="${i}">${esc(x)} ✕</button>`).join("")||'<div class="empty" style="padding:6px">القائمة فاضية</div>';
+  $("sChips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i,x=LISTS[sKey][i];
+    if(!confirm("حذف «"+x+"» من القائمة؟ السجلات القديمة ما بتتأثرش."))return;
+    saveList(LISTS[sKey].filter((_,j)=>j!==i));
+  });
+}
+function saveList(arr){
+  const before=LISTS[sKey];LISTS[sKey]=arr;if(sKey==="products")prods=arr;renderSM();renderS();
+  fb.FS.setDoc(fb.FS.doc(db,"settings","lists"),{[sKey]:arr},{merge:true}).catch(()=>toast("تعذّر الحفظ"));
+  audit("lists","update",{[sKey]:before},{[sKey]:arr},"settings");
+}
+function addItem(){
+  const v=$("sNew").value.trim();if(!v)return;
+  if(LISTS[sKey].includes(v)){toast("العنصر ده موجود بالفعل");return}
+  $("sNew").value="";saveList([...LISTS[sKey],v]);
+}
+$("sBack").onclick=()=>show("dash");$("sDone").onclick=()=>{$("sModal").classList.remove("on");sKey=null};
+$("sAdd").onclick=addItem;$("sNew").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addItem()}};
 init2().catch(()=>{authReady=true;$("setup").textContent="⚠️ تعذّر الاتصال بالخادم. تأكد من الإنترنت ثم حدّث الصفحة.";route()});
 if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
