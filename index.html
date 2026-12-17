@@ -129,7 +129,7 @@ html[dir=rtl] .eye{right:auto;left:0}
 <div id="dash" class="screen">
   <div class="top">
     <div class="brand"><i></i>EL-LITHY</div>
-    <div class="who"><span id="me"></span><button id="out">خروج</button></div>
+    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v5</span><button id="out">خروج</button></div>
   </div>
   <div class="grid" id="grid"></div>
 </div>
@@ -152,6 +152,25 @@ html[dir=rtl] .eye{right:auto;left:0}
     <div class="acts"><button id="fCancel">إلغاء</button><button id="fArch" style="display:none"></button><button class="gold" id="fSave">حفظ</button></div>
   </div></div>
 </div>
+<div id="factories" class="screen">
+  <div class="top"><div class="brand"><button id="fcBack" style="border:0;font-size:22px">→</button>المصانع</div><button class="gold" id="fcAdd">+ إضافة مصنع</button></div>
+  <div class="bar"><input id="fcQ" placeholder="بحث بالاسم أو الهاتف..." autocomplete="off"><div class="chips" id="fcChips"></div></div>
+  <div class="list" id="fcList"></div>
+  <div class="modal" id="fcModal"><div class="sheet">
+    <h3 id="xT">مصنع جديد</h3>
+    <div class="lgp"><div class="av big" id="xLogo"></div><div class="lgb"><button type="button" class="chip" id="xPick">📷 إضافة لوجو / صورة</button><button type="button" class="chip" id="xUnpick" style="display:none">حذف الصورة</button><input type="file" id="xFile" accept="image/*" hidden></div></div>
+    <label>اسم المصنع *</label><input id="xName">
+    <div class="row2"><div><label>اسم المسؤول</label><input id="xContact"></div><div><label>رقم الهاتف</label><input id="xPhone" dir="ltr" inputmode="tel"></div></div>
+    <label>العنوان</label><input id="xAddr">
+    <label>طرق التعامل</label><input id="xTerms">
+    <label>أسعار التصنيع (سعر القطعة لكل منتج)</label>
+    <div id="xPrices"></div>
+    <button type="button" class="chip" id="xAddPrice">+ إضافة سعر منتج</button>
+    <label>ملاحظات</label><textarea id="xNotes"></textarea>
+    <div class="err" id="xErr"></div>
+    <div class="acts"><button id="xCancel">إلغاء</button><button id="xArch" style="display:none"></button><button class="gold" id="xSave">حفظ</button></div>
+  </div></div>
+</div>
 <div class="toast" id="toast"></div>
 <div class="veil" id="veil"></div>
 
@@ -168,7 +187,7 @@ const $ = id => document.getElementById(id);
 const show = id => document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const SECTIONS = [["📋","الأوردرات"],["👥","العملاء"],["🏭","المصانع"],["📦","المخزن"],["🧵","الموردون والمشتريات"],["💰","الحسابات والخزنة"],["🤝","الوسطاء"],["🚚","الشحن والتوصيل"],["📊","التقارير"],["⚙️","الإعدادات"]];
+const SECTIONS = [["📋","الأوردرات"],["👥","العملاء"],["🏭","المصانع"],["📦","المخزن"],["🧵","المشتريات"],["🏬","السنتر"],["💰","الحسابات والخزنة"],["📊","التقارير"],["⚙️","الإعدادات"]];
 $("grid").innerHTML = SECTIONS.map((s,i)=>`<button class="tile" style="--i:${i}"><b>${s[0]}</b>${s[1]}</button>`).join("");
 
 let fb = null, auth = null, db = null, splashDone = false, authReady = false, user = null;
@@ -240,6 +259,7 @@ $("form").onsubmit = async e => {
 
 $("out").onclick = async () => {
   if(unsubC){unsubC();unsubC=null}
+  if(unsubF){unsubF();unsubF=null}if(unsubS){unsubS();unsubS=null}
   if(auth) await fb.AU.signOut(auth);
   $("dash").classList.remove("in"); show("login");
 };
@@ -259,8 +279,8 @@ let clients=[],unsubC=null,cType="all",cArch=false,editing=null;
 const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2600)}
 const who=()=>user?user.email.split("@")[0]:"?";
-function audit(docId,action,before,after){try{fb.FS.addDoc(fb.FS.collection(db,"audit"),{col:"clients",docId,action,by:who(),at:fb.FS.serverTimestamp(),before:before||null,after:after||null}).catch(()=>{})}catch(e){}}
-document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===1?openClients():toast("هذا القسم قيد البناء"));
+function audit(docId,action,before,after,col="clients"){try{fb.FS.addDoc(fb.FS.collection(db,"audit"),{col,docId,action,by:who(),at:fb.FS.serverTimestamp(),before:before||null,after:after||null}).catch(()=>{})}catch(e){}}
+document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===1?openClients():i===2?openFactories():toast("هذا القسم قيد البناء"));
 function openClients(){
   show("clients");
   if(!db){toast("الاتصال بالخادم غير مُعدّ");return}
@@ -312,6 +332,73 @@ $("fArch").onclick=()=>{
   fb.FS.updateDoc(fb.FS.doc(db,"clients",editing.id),{status:to,updatedAt:fb.FS.serverTimestamp(),updatedBy:who()}).then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
   audit(editing.id,to==="archived"?"archive":"restore",{status:editing.status},{status:to});
   closeForm();
+};
+
+// ===== قسم المصانع =====
+const DEFP=["تيشرت","شروال","سويت تيشرت","جاكت مبطن هودي","جاكت مبطن فرو","جاكت مبطن فايبر","جيبة","جلباب الأزهر","عباية الأزهر","طربوش الأزهر","قميص","بنطلون جبردين"];
+let prods=DEFP,facs=[],unsubF=null,unsubS=null,fEd=null,fLogoV="",fArchV=false;
+function openFactories(){
+  show("factories");
+  if(!db){toast("الاتصال بالخادم غير مُعدّ");return}
+  if(!unsubS){const r=fb.FS.doc(db,"settings","lists");unsubS=fb.FS.onSnapshot(r,d=>{if(d.exists()&&d.data().products)prods=d.data().products;else if(!d.metadata.fromCache)fb.FS.setDoc(r,{products:DEFP},{merge:true}).catch(()=>{})})}
+  if(!unsubF){unsubF=fb.FS.onSnapshot(fb.FS.query(fb.FS.collection(db,"factories"),fb.FS.orderBy("name")),{includeMetadataChanges:true},sn=>{facs=sn.docs.map(d=>({id:d.id,_p:d.metadata.hasPendingWrites,...d.data()}));renderF()},()=>toast("تعذّر تحميل المصانع"))}
+  renderF();
+}
+function renderF(){
+  $("fcChips").innerHTML=[["النشطة",false],["المؤرشفة",true]].map(([t,v])=>`<button class="chip ${fArchV===v?"on":""}" data-v="${v}">${t}</button>`).join("");
+  $("fcChips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{fArchV=b.dataset.v==="true";renderF()});
+  const q=$("fcQ").value.trim().toLowerCase();
+  const l=facs.filter(f=>(fArchV?f.status==="archived":f.status!=="archived")&&(!q||[f.name,f.contact,f.phone,f.address].join(" ").toLowerCase().includes(q)));
+  $("fcList").innerHTML=l.length?l.map(f=>`<button class="cc" data-id="${f.id}"><div class="av" style="${f.logo?`background-image:url(${f.logo})`:""}">${f.logo?"":"🏭"}</div><div class="inf"><b>${esc(f.name)}</b>${f._p?'<span class="tag ar">⏳ لم يُرفع للسيرفر بعد</span>':""}<div class="m">${[f.contact,f.phone].filter(Boolean).map(esc).join(" • ")}</div><div class="m">${(f.prices||[]).slice(0,3).map(x=>esc(x.p)+" "+esc(x.v)).join(" • ")}</div></div></button>`).join(""):`<div class="empty">${facs.length?"لا توجد نتائج":'لا توجد مصانع بعد.<br><button class="gold" id="fcSeed" style="margin-top:14px">إضافة مصنع صلاح وسمارة وأم مينا</button>'}</div>`;
+  $("fcList").querySelectorAll(".cc").forEach(b=>b.onclick=()=>openF(facs.find(f=>f.id===b.dataset.id)));
+  const sd=$("fcSeed");if(sd)sd.onclick=()=>{["مصنع صلاح","مصنع سمارة","مصنع أم مينا"].forEach(n=>{const ref=fb.FS.doc(fb.FS.collection(db,"factories"));const d={name:n,contact:"",phone:"",address:"",terms:"",notes:"",prices:[],logo:""};fb.FS.setDoc(ref,{...d,status:"active",createdAt:fb.FS.serverTimestamp(),createdBy:who()}).catch(()=>toast("تعذّر الحفظ"));audit(ref.id,"create",null,aa(d),"factories")});toast("تمت إضافة المصانع الثلاثة")};
+}
+function setXLogo(u){fLogoV=u||"";const e=$("xLogo");e.style.backgroundImage=u?`url(${u})`:"";e.textContent=u?"":"🏭";$("xUnpick").style.display=u?"inline-block":"none"}
+function priceRow(p,v){
+  const r=document.createElement("div");r.className="row2";r.style.cssText="grid-template-columns:1.6fr 1fr auto;margin-bottom:8px;align-items:center";
+  const o=["",...prods];if(p&&!o.includes(p))o.push(p);
+  r.innerHTML=`<select>${o.map(x=>`<option ${x===p?"selected":""}>${esc(x)}</option>`).join("")}<option value="__new">➕ نوع جديد…</option></select><input inputmode="decimal" dir="ltr" placeholder="السعر" value="${esc(v)}"><button type="button" class="chip">✕</button>`;
+  const sel=r.querySelector("select");
+  sel.onchange=()=>{if(sel.value!=="__new")return;let n=(prompt("اسم المنتج الجديد")||"").trim();if(!n){sel.value="";return}
+    if(!prods.includes(n)){prods=[...prods,n];fb.FS.setDoc(fb.FS.doc(db,"settings","lists"),{products:prods},{merge:true}).catch(()=>{})}
+    sel.insertBefore(new Option(n,n),sel.lastChild);sel.value=n};
+  r.querySelector("button").onclick=()=>r.remove();
+  $("xPrices").appendChild(r);
+}
+function openF(f){
+  fEd=f||null;$("xT").textContent=f?"بيانات المصنع":"مصنع جديد";$("xErr").textContent="";
+  [["xName","name"],["xContact","contact"],["xPhone","phone"],["xAddr","address"],["xTerms","terms"],["xNotes","notes"]].forEach(([i,k])=>$(i).value=f?(f[k]||""):"");
+  setXLogo(f?f.logo||"":"");
+  $("xPrices").innerHTML="";(f&&f.prices||[]).forEach(x=>priceRow(x.p,x.v));
+  const a=$("xArch");a.style.display=f?"block":"none";if(f)a.textContent=f.status==="archived"?"استعادة":"أرشفة";
+  $("fcModal").classList.add("on");
+}
+const closeF=()=>$("fcModal").classList.remove("on");
+$("fcBack").onclick=()=>show("dash");$("fcAdd").onclick=()=>openF(null);$("fcQ").oninput=renderF;$("xCancel").onclick=closeF;$("xAddPrice").onclick=()=>priceRow("","");
+$("xPick").onclick=()=>$("xFile").click();$("xUnpick").onclick=()=>setXLogo("");
+$("xFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let u=await compress(f,360);if(u.length>380000)u=await compress(f,220);setXLogo(u)}catch(x){toast("تعذّر قراءة الصورة")}e.target.value=""};
+$("xSave").onclick=()=>{
+  const d={name:$("xName").value.trim(),contact:$("xContact").value.trim(),phone:$("xPhone").value.trim(),address:$("xAddr").value.trim(),terms:$("xTerms").value.trim(),notes:$("xNotes").value.trim(),logo:fLogoV};
+  if(!d.name)return $("xErr").textContent="اكتب اسم المصنع.";
+  d.prices=[...$("xPrices").children].map(r=>({p:r.querySelector("select").value,v:r.querySelector("input").value.trim()})).filter(x=>x.p&&x.p!=="__new"&&x.v!==""&&!isNaN(Number(x.v))).map(x=>({p:x.p,v:Number(x.v)}));
+  const now=fb.FS.serverTimestamp();
+  if(fEd){
+    const before={name:fEd.name||"",contact:fEd.contact||"",phone:fEd.phone||"",address:fEd.address||"",terms:fEd.terms||"",notes:fEd.notes||"",prices:fEd.prices||[],hasLogo:!!fEd.logo};
+    fb.FS.updateDoc(fb.FS.doc(db,"factories",fEd.id),{...d,updatedAt:now,updatedBy:who()}).then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
+    audit(fEd.id,"update",before,aa(d),"factories");
+  }else{
+    const ref=fb.FS.doc(fb.FS.collection(db,"factories"));
+    fb.FS.setDoc(ref,{...d,status:"active",createdAt:now,createdBy:who()}).then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
+    audit(ref.id,"create",null,aa(d),"factories");
+  }
+  closeF();toast("تم الحفظ على الجهاز…");
+};
+$("xArch").onclick=()=>{
+  if(!fEd)return;const to=fEd.status==="archived"?"active":"archived";
+  if(to==="archived"&&!confirm("أرشفة هذا المصنع؟ تاريخ تعاملاته هيفضل محفوظ."))return;
+  fb.FS.updateDoc(fb.FS.doc(db,"factories",fEd.id),{status:to,updatedAt:fb.FS.serverTimestamp(),updatedBy:who()}).then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
+  audit(fEd.id,to==="archived"?"archive":"restore",{status:fEd.status},{status:to},"factories");
+  closeF();
 };
 init2().catch(()=>{authReady=true;$("setup").textContent="⚠️ تعذّر الاتصال بالخادم. تأكد من الإنترنت ثم حدّث الصفحة.";route()});
 if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
