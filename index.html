@@ -191,7 +191,7 @@ async function init2(){
   const FS = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
   fb = { AU, FS };
   const app = A.initializeApp(FIREBASE_CONFIG);
-  auth = AU.getAuth(app); db = FS.initializeFirestore(app,{localCache:FS.persistentLocalCache({tabManager:FS.persistentMultipleTabManager()})});
+  auth = AU.getAuth(app); db = FS.initializeFirestore(app,{localCache:FS.persistentLocalCache({tabManager:FS.persistentMultipleTabManager()})},"default");
   AU.onAuthStateChanged(auth, async u => {
     if(u){
       // التحقق من أن الحساب غير موقوف (users/{uid}.active === false يعني موقوف)
@@ -248,7 +248,7 @@ document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===1?open
 function openClients(){
   show("clients");
   if(!db){toast("الاتصال بالخادم غير مُعدّ");return}
-  if(!unsubC){unsubC=fb.FS.onSnapshot(fb.FS.query(fb.FS.collection(db,"clients"),fb.FS.orderBy("name")),sn=>{clients=sn.docs.map(d=>({id:d.id,...d.data()}));renderC()},()=>toast("تعذّر تحميل العملاء"))}
+  if(!unsubC){unsubC=fb.FS.onSnapshot(fb.FS.query(fb.FS.collection(db,"clients"),fb.FS.orderBy("name")),{includeMetadataChanges:true},sn=>{clients=sn.docs.map(d=>({id:d.id,_p:d.metadata.hasPendingWrites,...d.data()}));renderC()},()=>toast("تعذّر تحميل العملاء"))}
   renderC();
 }
 function chips(){const c=[["all","الكل"],...Object.entries(TYPES),["arch","المؤرشفون"]];
@@ -258,7 +258,7 @@ function renderC(){
   chips();
   const q=$("cQ").value.trim().toLowerCase();
   const l=clients.filter(c=>(cArch?c.status==="archived":c.status!=="archived")&&(cType==="all"||c.type===cType)&&(!q||[c.name,c.org,c.phone,c.gov,c.center].join(" ").toLowerCase().includes(q)));
-  $("cList").innerHTML=l.length?l.map(c=>`<button class="cc" data-id="${c.id}"><b>${esc(c.name)}</b><span class="tag">${TYPES[c.type]||""}</span>${c.status==="archived"?'<span class="tag ar">مؤرشف</span>':""}<div class="m">${[c.org,c.phone,[c.gov,c.center].filter(Boolean).join(" - ")].filter(Boolean).map(esc).join(" • ")}</div></button>`).join(""):`<div class="empty">${clients.length?"لا توجد نتائج":"لا يوجد عملاء بعد.<br>دوس «+ إضافة عميل» لتسجيل أول عميل."}</div>`;
+  $("cList").innerHTML=l.length?l.map(c=>`<button class="cc" data-id="${c.id}"><b>${esc(c.name)}</b><span class="tag">${TYPES[c.type]||""}</span>${c.status==="archived"?'<span class="tag ar">مؤرشف</span>':""}${c._p?'<span class="tag ar">⏳ لم يُرفع للسيرفر بعد</span>':""}<div class="m">${[c.org,c.phone,[c.gov,c.center].filter(Boolean).join(" - ")].filter(Boolean).map(esc).join(" • ")}</div></button>`).join(""):`<div class="empty">${clients.length?"لا توجد نتائج":"لا يوجد عملاء بعد.<br>دوس «+ إضافة عميل» لتسجيل أول عميل."}</div>`;
   $("cList").querySelectorAll(".cc").forEach(b=>b.onclick=()=>openForm(clients.find(c=>c.id===b.dataset.id)));
 }
 const F=["Type","Name","Org","Phone","Start","Gov","Center","Addr","Contact","Notes"],K=["type","name","org","phone","startDate","gov","center","address","contact","notes"];
@@ -276,19 +276,19 @@ $("fSave").onclick=()=>{
   const now=fb.FS.serverTimestamp();
   if(editing){
     const before={};K.forEach(k=>before[k]=editing[k]||"");
-    fb.FS.updateDoc(fb.FS.doc(db,"clients",editing.id),{...d,updatedAt:now,updatedBy:who()}).catch(()=>toast("تعذّر الحفظ"));
+    fb.FS.updateDoc(fb.FS.doc(db,"clients",editing.id),{...d,updatedAt:now,updatedBy:who()}).then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
     audit(editing.id,"update",before,d);
   }else{
     const ref=fb.FS.doc(fb.FS.collection(db,"clients"));
-    fb.FS.setDoc(ref,{...d,status:"active",createdAt:now,createdBy:who()}).catch(()=>toast("تعذّر الحفظ"));
+    fb.FS.setDoc(ref,{...d,status:"active",createdAt:now,createdBy:who()}).then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
     audit(ref.id,"create",null,d);
   }
-  closeForm();toast("تم الحفظ");
+  closeForm();toast("تم الحفظ على الجهاز…");
 };
 $("fArch").onclick=()=>{
   if(!editing)return;const to=editing.status==="archived"?"active":"archived";
   if(to==="archived"&&!confirm("أرشفة هذا العميل؟ بياناته وأوردراته القديمة هتفضل محفوظة."))return;
-  fb.FS.updateDoc(fb.FS.doc(db,"clients",editing.id),{status:to,updatedAt:fb.FS.serverTimestamp(),updatedBy:who()}).catch(()=>toast("تعذّر الحفظ"));
+  fb.FS.updateDoc(fb.FS.doc(db,"clients",editing.id),{status:to,updatedAt:fb.FS.serverTimestamp(),updatedBy:who()}).then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
   audit(editing.id,to==="archived"?"archive":"restore",{status:editing.status},{status:to});
   closeForm();
 };
