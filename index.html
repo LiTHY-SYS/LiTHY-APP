@@ -104,6 +104,10 @@ html[dir=rtl] .eye{right:auto;left:0}
 
 .itm{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#101011}
 .itm .row2{margin-top:8px}.itm .row2:first-child{margin-top:0}
+
+.szg{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+.sz{display:flex;flex-direction:column;gap:2px;margin:0;font-size:12px;color:var(--mut)}
+.sz input{height:42px;padding:0 6px;text-align:center}
 </style>
 </head>
 <body>
@@ -132,7 +136,7 @@ html[dir=rtl] .eye{right:auto;left:0}
 <div id="dash" class="screen">
   <div class="top">
     <div class="brand"><i></i>EL-LITHY</div>
-    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v8</span><button id="out">خروج</button></div>
+    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v9</span><button id="out">خروج</button></div>
   </div>
   <div class="grid" id="grid"></div>
 </div>
@@ -225,6 +229,29 @@ html[dir=rtl] .eye{right:auto;left:0}
     <div class="acts"><button id="mvCancel">إلغاء</button><button class="gold" id="mvSave">حفظ</button></div>
   </div></div>
 </div>
+<div id="orders" class="screen">
+  <div class="top"><div class="brand"><button id="orBack" style="border:0;font-size:22px">→</button>الأوردرات</div><button class="gold" id="orAdd">+ أوردر جديد</button></div>
+  <div class="bar"><input id="orQ" placeholder="بحث برقم الأوردر أو العميل أو المصنع..." autocomplete="off"><div class="chips" id="orChips"></div></div>
+  <div class="list" id="orList"></div>
+  <div class="modal" id="oModal"><div class="sheet">
+    <h3>أوردر جديد</h3>
+    <label>الوجهة</label><select id="oDestT"><option value="customer">عميل (مدرسة / حضانة / ...)</option><option value="center">السنتر (مخزون)</option></select>
+    <div id="oCustW"><label>العميل</label><select id="oCust"></select></div>
+    <div id="oCatW" style="display:none"><label>فئة السنتر</label><select id="oCat"></select></div>
+    <div class="row2"><div><label>المصنع</label><select id="oFac"></select></div><div><label>الموسم</label><input id="oSeason"></div></div>
+    <div class="row2"><div><label>التاريخ</label><input id="oDate" type="date" dir="ltr"></div><div><label>موعد التسليم</label><input id="oDue" type="date" dir="ltr"></div></div>
+    <label>المنتجات والمقاسات</label><div id="oLines"></div><button type="button" class="chip" id="oAddLine">+ منتج</button>
+    <label>الخامات المصروفة للمصنع</label><div id="oFab"></div><button type="button" class="chip" id="oAddFab">+ خامة</button>
+    <label>ملاحظات</label><textarea id="oNotes"></textarea>
+    <div class="empty" id="oSum" style="text-align:right;padding:10px 0"></div>
+    <div class="err" id="oErr"></div>
+    <div class="acts"><button id="oCancel">إلغاء</button><button class="gold" id="oSave">حفظ الأوردر</button></div>
+  </div></div>
+  <div class="modal" id="odModal"><div class="sheet"><div id="odBody"></div>
+    <label>تغيير حالة الأوردر</label><select id="odSt"></select>
+    <div class="acts"><button id="odClose">إغلاق</button><button id="odCancelO">إلغاء الأوردر</button><button class="gold" id="odSet">تحديث الحالة</button></div>
+  </div></div>
+</div>
 <div class="toast" id="toast"></div>
 <div class="veil" id="veil"></div>
 
@@ -313,7 +340,7 @@ $("form").onsubmit = async e => {
 
 $("out").onclick = async () => {
   if(unsubC){unsubC();unsubC=null}
-  if(unsubF){unsubF();unsubF=null}if(unsubS){unsubS();unsubS=null}if(unsubM){unsubM();unsubM=null}if(unsubP){unsubP();unsubP=null}
+  if(unsubF){unsubF();unsubF=null}if(unsubS){unsubS();unsubS=null}if(unsubM){unsubM();unsubM=null}if(unsubO){unsubO();unsubO=null}if(unsubP){unsubP();unsubP=null}
   if(auth) await fb.AU.signOut(auth);
   $("dash").classList.remove("in"); show("login");
 };
@@ -334,11 +361,11 @@ const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2600)}
 const who=()=>user?user.email.split("@")[0]:"?";
 function audit(docId,action,before,after,col="clients"){try{fb.FS.addDoc(fb.FS.collection(db,"audit"),{col,docId,action,by:who(),at:fb.FS.serverTimestamp(),before:before||null,after:after||null}).catch(()=>{})}catch(e){}}
-document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===1?openClients():i===2?openFactories():i===3?openStock():i===4?openPurchases():i===8?openSettings():toast("هذا القسم قيد البناء"));
+document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===0?openOrders():i===1?openClients():i===2?openFactories():i===3?openStock():i===4?openPurchases():i===8?openSettings():toast("هذا القسم قيد البناء"));
 function openClients(){
   show("clients");
   if(!db){toast("الاتصال بالخادم غير مُعدّ");return}
-  if(!unsubC){unsubC=fb.FS.onSnapshot(fb.FS.query(fb.FS.collection(db,"clients"),fb.FS.orderBy("name")),{includeMetadataChanges:true},sn=>{clients=sn.docs.map(d=>({id:d.id,_p:d.metadata.hasPendingWrites,...d.data()}));renderC()},()=>toast("تعذّر تحميل العملاء"))}
+  startClients();
   renderC();
 }
 function chips(){const c=[["all","الكل"],...Object.entries(TYPES),["arch","المؤرشفون"]];
@@ -654,6 +681,94 @@ $("pdVoid").onclick=()=>{
   audit(x.id,"void",{status:"active"},{status:"void",reason},"purchases");
   $("pdModal").classList.remove("on");pdCur=null;
 };
+
+// ===== الأوردرات =====
+const STAT=["جديد","مراجعة الأوردر","تجهيز الخامات","أُرسل للمصنع","تحت التصنيع","التصنيع مكتمل","استلام من المصنع","مراجعة الجودة","جاهز للتسليم","تم التسليم","مغلق مالياً"];
+const DONE=["تم التسليم","مغلق مالياً","ملغي"];
+let ords=[],unsubO=null,odCur=null,oDone=false;
+function startClients(){if(unsubC||!db)return;unsubC=fb.FS.onSnapshot(fb.FS.query(fb.FS.collection(db,"clients"),fb.FS.orderBy("name")),{includeMetadataChanges:true},sn=>{clients=sn.docs.map(d=>({id:d.id,_p:d.metadata.hasPendingWrites,...d.data()}));renderC();if($("orders").classList.contains("on"))renderOrd()},()=>toast("تعذّر تحميل العملاء"))}
+function startOrders(){if(unsubO||!db)return;unsubO=fb.FS.onSnapshot(fb.FS.query(fb.FS.collection(db,"orders"),fb.FS.orderBy("date","desc")),{includeMetadataChanges:true},sn=>{ords=sn.docs.map(d=>({id:d.id,_p:d.metadata.hasPendingWrites,...d.data()}));if($("orders").classList.contains("on"))renderOrd();if(odCur&&$("odModal").classList.contains("on")){odCur=ords.find(z=>z.id===odCur.id)||odCur;renderOD()}},()=>toast("تعذّر تحميل الأوردرات"))}
+function openOrders(){show("orders");if(!db){toast("الاتصال بالخادم غير مُعدّ");return}startLists();startFacs();startMoves();startClients();startOrders();renderOrd()}
+function renderOrd(){
+  $("orChips").innerHTML=[["الجارية",false],["المنتهية والملغاة",true]].map(([t,v])=>`<button class="chip ${oDone===v?"on":""}" data-v="${v}">${t}</button>`).join("");
+  $("orChips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{oDone=b.dataset.v==="true";renderOrd()});
+  const q=$("orQ").value.trim().toLowerCase();
+  const l=ords.filter(o=>(oDone?DONE.includes(o.status):!DONE.includes(o.status))&&(!q||[o.no,o.custName,o.facName,o.cat,...(o.lines||[]).map(x=>x.product)].join(" ").toLowerCase().includes(q)));
+  $("orList").innerHTML=l.length?l.map(o=>{const c=clients.find(z=>z.id===o.custId),late=o.due&&o.due<today()&&!DONE.includes(o.status);
+    return `<button class="cc" data-id="${o.id}"><div class="av" style="${c&&c.logo?`background-image:url(${c.logo})`:""}">${c&&c.logo?"":(o.destType==="center"?"🏬":"📋")}</div><div class="inf"><b>${esc(o.destType==="center"?"السنتر — "+(o.cat||""):o.custName)}</b><span class="tag">${esc(o.status)}</span>${late?'<span class="tag ar" style="color:var(--err)">متأخر</span>':""}${o._p?'<span class="tag ar">⏳</span>':""}<div class="m">${esc(o.no)} • ${esc(o.facName||"")} • ${o.piecesTotal||0} قطعة</div><div class="m">${(o.lines||[]).map(x=>esc(x.product)+" "+esc(x.color)).join(" • ")}${o.due?" • التسليم "+esc(o.due):""}</div></div></button>`}).join(""):`<div class="empty">${ords.length?"لا توجد نتائج":"لا توجد أوردرات بعد.<br>دوس «+ أوردر جديد»."}</div>`;
+  $("orList").querySelectorAll(".cc").forEach(b=>b.onclick=()=>{odCur=ords.find(z=>z.id===b.dataset.id);renderOD();$("odModal").classList.add("on")});
+}
+$("orQ").oninput=renderOrd;$("orBack").onclick=()=>show("dash");
+const seasonNow=()=>{const d=new Date(),y=d.getFullYear();return d.getMonth()>=5?y+"/"+(y+1):(y-1)+"/"+y};
+function oLine(){
+  const r=document.createElement("div");r.className="itm";
+  r.innerHTML=`<div class="row2"><select class="lP">${opt(LISTS.products)}</select><select class="lC">${opt(LISTS.colors)}</select></div><div class="row2"><select class="lF">${opt(LISTS.fabrics,"",true)}</select><select class="lB">${opt(LISTS.blends,"",true)}</select></div><div class="m" style="margin:8px 0 4px">الكميات حسب المقاس</div><div class="szg">${LISTS.sizes.map(z=>`<label class="sz"><span>${esc(z)}</span><input inputmode="numeric" dir="ltr" data-s="${esc(z)}"></label>`).join("")}</div><div class="row2"><input class="lS" inputmode="decimal" dir="ltr" placeholder="سعر بيع القطعة (للعميل)"><button type="button" class="chip lX">✕ حذف المنتج</button></div><div class="m lT"></div>`;
+  r.querySelector(".lX").onclick=()=>{r.remove();oCalc()};$("oLines").appendChild(r);
+}
+function oCalc(){
+  let pcs=0,mf=0,sl=0;const fac=facs.find(f=>f.id===$("oFac").value);
+  [...$("oLines").children].forEach(r=>{const n=[...r.querySelectorAll(".szg input")].reduce((t,i)=>t+num(i.value),0),mp=((fac&&fac.prices||[]).find(p=>p.p===r.querySelector(".lP").value)||{}).v||0,sp=num(r.querySelector(".lS").value);pcs+=n;mf+=n*mp;sl+=n*sp;r.querySelector(".lT").textContent=n?`${n} قطعة • سعر التصنيع ${mp||"غير محدد"}${sp?" • بيع "+rd(n*sp):""}`:""});
+  $("oSum").textContent=`إجمالي القطع: ${pcs} • تكلفة التصنيع التقديرية: ${rd(mf)}${sl?" • قيمة البيع: "+rd(sl):""}`;return{pcs,mf,sl};
+}
+function fabOpts(){const f=$("oFac").value;
+  const a=bal("main").filter(b=>b.qty>0).map(b=>({v:"main|"+b.key,t:`[المخزن] ${b.label} — متاح ${b.qty} ${b.unit}`}));
+  const c=f?bal(f).filter(b=>b.qty>0).map(b=>({v:f+"|"+b.key,t:`[عند المصنع] ${b.label} — متاح ${b.qty} ${b.unit}`})):[];return[...a,...c]}
+function fabFill(r){const s=r.querySelector(".fS"),cur=s.value;s.innerHTML=fabOpts().map(x=>`<option value="${esc(x.v)}" ${x.v===cur?"selected":""}>${esc(x.t)}</option>`).join("")||'<option value="">لا توجد خامات متاحة (سجّل فاتورة شراء)</option>'}
+function oFabRow(){const r=document.createElement("div");r.className="itm";r.innerHTML='<div class="row2" style="grid-template-columns:1fr"><select class="fS"></select></div><div class="row2"><input class="fK" inputmode="decimal" dir="ltr" placeholder="الكمية"><button type="button" class="chip fX">✕ حذف</button></div>';r.querySelector(".fX").onclick=()=>r.remove();$("oFab").appendChild(r);fabFill(r)}
+function oDestToggle(){const c=$("oDestT").value==="customer";$("oCustW").style.display=c?"block":"none";$("oCatW").style.display=c?"none":"block"}
+$("oDestT").onchange=oDestToggle;
+$("oFac").onchange=()=>{[...$("oFab").children].forEach(fabFill);oCalc()};
+$("oLines").addEventListener("input",oCalc);$("oLines").addEventListener("change",oCalc);
+$("oAddLine").onclick=()=>oLine();$("oAddFab").onclick=oFabRow;$("oCancel").onclick=()=>$("oModal").classList.remove("on");
+$("orAdd").onclick=()=>{
+  $("oErr").textContent="";$("oNotes").value="";$("oDue").value="";$("oDate").value=today();$("oSeason").value=seasonNow();$("oDestT").value="customer";oDestToggle();
+  $("oCust").innerHTML=clients.filter(c=>c.status!=="archived").map(c=>`<option value="${c.id}">${esc(c.name)}${c.org?" — "+esc(c.org):""}</option>`).join("")||'<option value="">سجّل عميل من «العملاء» الأول</option>';
+  $("oCat").innerHTML=opt(LISTS.cats);
+  $("oFac").innerHTML=activeFacs().map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("")||'<option value="">سجّل مصنع من «المصانع» الأول</option>';
+  $("oLines").innerHTML="";$("oFab").innerHTML="";oLine();oCalc();$("oModal").classList.add("on");
+};
+$("oSave").onclick=()=>{
+  const err=m=>$("oErr").textContent=m,c=oCalc(),dt=$("oDestT").value,fid=$("oFac").value,fac=facs.find(f=>f.id===fid);
+  if(!fac)return err("اختار المصنع.");
+  const cust=clients.find(z=>z.id===$("oCust").value);if(dt==="customer"&&!cust)return err("اختار العميل.");
+  const lines=[];
+  for(const r of $("oLines").children){
+    const sizes=[...r.querySelectorAll(".szg input")].map(i=>({s:i.dataset.s,q:num(i.value)})).filter(x=>x.q>0),n=sizes.reduce((t,x)=>t+x.q,0);if(!n)continue;
+    const product=r.querySelector(".lP").value;
+    lines.push({product,color:r.querySelector(".lC").value,fabric:r.querySelector(".lF").value,blend:r.querySelector(".lB").value,sizes,pieces:n,mfgPrice:((fac.prices||[]).find(p=>p.p===product)||{}).v||0,salePrice:num(r.querySelector(".lS").value)});
+  }
+  if(!lines.length)return err("ضيف منتج واحد على الأقل بكميات.");
+  const used={},fab=[];
+  for(const r of $("oFab").children){
+    const v=r.querySelector(".fS").value,q=num(r.querySelector(".fK").value);if(!v||!q)continue;
+    const i=v.indexOf("|"),src=v.slice(0,i),key=v.slice(i+1),m=moves.find(x=>x.key===key);
+    used[v]=(used[v]||0)+q;if(used[v]>balOf(src,key))return err(`الكمية أكبر من المتاح في ${m.label}: ${balOf(src,key)}.`);
+    fab.push({src,key,label:m.label,unit:m.unit,qty:q});
+  }
+  let no,t=0;do{const d=new Date();no="OR-"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+Math.floor(100+Math.random()*900)}while(ords.some(o=>o.no===no)&&++t<8);
+  const date=$("oDate").value||today(),now=fb.FS.serverTimestamp(),ref=fb.FS.doc(fb.FS.collection(db,"orders"));
+  const data={no,date,due:$("oDue").value,season:$("oSeason").value.trim(),destType:dt,custId:dt==="customer"?cust.id:"",custName:dt==="customer"?cust.name+(cust.org?" — "+cust.org:""):"",cat:dt==="center"?$("oCat").value:"",fac:fid,facName:fac.name,lines,fabric:fab,piecesTotal:c.pcs,mfgEst:rd(c.mf),saleTotal:rd(c.sl),notes:$("oNotes").value.trim(),status:"جديد",history:[{s:"جديد",at:Date.now(),by:who()}],createdAt:now,createdBy:who()};
+  const b=fb.FS.writeBatch(db);b.set(ref,data);
+  fab.forEach(f=>{if(f.src!=="main")return;const base={date,key:f.key,label:f.label,unit:f.unit,note:"أوردر "+no,ref:ref.id,type:"issue",createdAt:now,createdBy:who()};
+    b.set(fb.FS.doc(fb.FS.collection(db,"stock_moves")),{...base,loc:"main",qty:-f.qty});b.set(fb.FS.doc(fb.FS.collection(db,"stock_moves")),{...base,loc:fid,qty:f.qty})});
+  b.commit().then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
+  audit(ref.id,"create",null,{no,pieces:c.pcs,factory:fac.name},"orders");
+  $("oModal").classList.remove("on");toast("تم الحفظ على الجهاز…");
+};
+function renderOD(){
+  const o=odCur;if(!o)return;
+  $("odBody").innerHTML=`<h3>${esc(o.no)} — ${esc(o.destType==="center"?"السنتر ("+(o.cat||"")+")":o.custName)}</h3><div class="m">المصنع: ${esc(o.facName)} • الموسم: ${esc(o.season||"-")} • التاريخ: ${esc(o.date)}${o.due?" • التسليم: "+esc(o.due):""}</div><div class="m"><b>الحالة: ${esc(o.status)}</b></div>${(o.lines||[]).map(x=>`<div class="itm"><b>${esc(x.product)} — ${esc(x.color)}</b>${x.fabric?` <span class="m">(${esc(x.fabric)} ${esc(x.blend||"")})</span>`:""}<div class="m">${x.sizes.map(z=>esc(z.s)+": "+z.q).join(" • ")}</div><div class="m">${x.pieces} قطعة • سعر التصنيع ${x.mfgPrice||"غير محدد"}${x.salePrice?" • سعر البيع "+x.salePrice:""}</div></div>`).join("")}<div class="m"><b>إجمالي القطع: ${o.piecesTotal} • تكلفة التصنيع التقديرية: ${o.mfgEst}${o.saleTotal?" • قيمة البيع: "+o.saleTotal:""}</b></div>${(o.fabric||[]).length?'<div class="m" style="margin-top:8px"><b>الخامات المخصصة:</b></div>'+o.fabric.map(f=>`<div class="m">• ${esc(f.label)} — ${f.qty} ${esc(f.unit)} (${f.src==="main"?"اتصرفت من المخزن":"من رصيد المصنع"})</div>`).join(""):""}${o.notes?`<div class="m">ملاحظات: ${esc(o.notes)}</div>`:""}<div class="m" style="margin-top:8px"><b>سجل الحالات:</b></div>${(o.history||[]).map(h=>`<div class="m">• ${esc(h.s)} — ${new Date(h.at).toLocaleString("ar-EG")} — ${esc(h.by)}</div>`).join("")}`;
+  $("odSt").innerHTML=STAT.map(x=>`<option ${x===o.status?"selected":""}>${x}</option>`).join("");
+  $("odSet").style.display=$("odSt").style.display=$("odCancelO").style.display=o.status==="ملغي"?"none":"block";
+}
+$("odClose").onclick=()=>{$("odModal").classList.remove("on");odCur=null};
+$("odSet").onclick=()=>{const st=$("odSt").value;if(!odCur||st===odCur.status)return;
+  fb.FS.updateDoc(fb.FS.doc(db,"orders",odCur.id),{status:st,history:fb.FS.arrayUnion({s:st,at:Date.now(),by:who()})}).then(()=>toast("تم تحديث الحالة ✓")).catch(()=>toast("تعذّر الحفظ"));
+  audit(odCur.id,"status",{status:odCur.status},{status:st},"orders")};
+$("odCancelO").onclick=()=>{const r=(prompt("سبب إلغاء الأوردر (إلزامي)")||"").trim();if(!r)return;
+  if(!confirm("إلغاء الأوردر؟ لو كنت صرفت خامات للمصنع سجّلها كمرتجع من «المخزن»."))return;
+  fb.FS.updateDoc(fb.FS.doc(db,"orders",odCur.id),{status:"ملغي",cancelReason:r,history:fb.FS.arrayUnion({s:"ملغي: "+r,at:Date.now(),by:who()})}).then(()=>toast("تم إلغاء الأوردر")).catch(()=>toast("تعذّر الحفظ"));
+  audit(odCur.id,"cancel",{status:odCur.status},{status:"ملغي",reason:r},"orders")};
 init2().catch(()=>{authReady=true;$("setup").textContent="⚠️ تعذّر الاتصال بالخادم. تأكد من الإنترنت ثم حدّث الصفحة.";route()});
 if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
