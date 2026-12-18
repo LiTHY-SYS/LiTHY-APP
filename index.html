@@ -108,6 +108,21 @@ html[dir=rtl] .eye{right:auto;left:0}
 .szg{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
 .sz{display:flex;flex-direction:column;gap:2px;margin:0;font-size:12px;color:var(--mut)}
 .sz input{height:42px;padding:0 6px;text-align:center}
+
+table.rt{border-collapse:collapse;width:100%;font-size:13px}
+.rt th,.rt td{border:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+.rt th{background:#1b1b1c;color:var(--gold2)}.rt tfoot td{font-weight:700;background:#171718}
+#printArea{display:none}
+@media print{
+ html,body{height:auto!important;overflow:visible!important;background:#fff!important;color:#000!important}
+ body>*:not(#printArea){display:none!important}
+ #printArea{display:block!important;direction:rtl;font-family:"Segoe UI",Tahoma,sans-serif;color:#000}
+ #printArea img.pl{height:70px}#printArea h2{margin:6px 0}
+ #printArea table{width:100%;border-collapse:collapse;font-size:11px}
+ #printArea th,#printArea td{border:1px solid #888;padding:4px 6px;text-align:right}
+ #printArea th{background:#eee}#printArea tfoot td{font-weight:700;background:#f4f4f4}
+ @page{size:A4;margin:10mm}
+}
 </style>
 </head>
 <body>
@@ -136,7 +151,7 @@ html[dir=rtl] .eye{right:auto;left:0}
 <div id="dash" class="screen">
   <div class="top">
     <div class="brand"><i></i>EL-LITHY</div>
-    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v14</span><button id="out">خروج</button></div>
+    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v15</span><button id="out">خروج</button></div>
   </div>
   <div class="grid" id="grid"></div>
 </div>
@@ -346,7 +361,19 @@ html[dir=rtl] .eye{right:auto;left:0}
     <div class="acts"><button id="caCancel">إلغاء</button><button class="gold" id="caSave">حفظ</button></div>
   </div></div>
 </div>
+<div id="reports" class="screen">
+  <div class="top"><div class="brand"><button id="rpBack" style="border:0;font-size:22px">→</button>التقارير</div><div style="display:flex;gap:8px"><button class="chip" id="rpCsv">📥 Excel</button><button class="gold" id="rpPdf">🖨️ PDF</button></div></div>
+  <div class="bar">
+    <label style="margin-top:0">التقرير</label><select id="rpSel" style="direction:rtl"></select>
+    <div class="row2"><div><label>من تاريخ</label><input id="rpFrom" type="date" style="direction:ltr;text-align:left"></div><div><label>إلى تاريخ</label><input id="rpTo" type="date" style="direction:ltr;text-align:left"></div></div>
+    <div class="row2"><div><label>العميل</label><select id="rpCust"></select></div><div><label>المصنع</label><select id="rpFac"></select></div></div>
+    <div class="row2"><div><label>المنتج</label><select id="rpProd"></select></div><div><label>اللون</label><select id="rpCol"></select></div></div>
+    <div class="row2"><div><label>نوع الخامة</label><select id="rpFab"></select></div><div><label>المقاس</label><select id="rpSiz"></select></div></div>
+  </div>
+  <div class="list" id="rpOut"></div>
+</div>
 <div class="toast" id="toast"></div>
+<div id="printArea"></div>
 <div class="veil" id="veil"></div>
 
 <script type="module">
@@ -455,7 +482,7 @@ const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2600)}
 const who=()=>user?user.email.split("@")[0]:"?";
 function audit(docId,action,before,after,col="clients"){try{fb.FS.addDoc(fb.FS.collection(db,"audit"),{col,docId,action,by:who(),at:fb.FS.serverTimestamp(),before:before||null,after:after||null}).catch(()=>{})}catch(e){}}
-document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===6?openAccounts():i===5?openCenter():i===0?openOrders():i===1?openClients():i===2?openFactories():i===3?openStock():i===4?openPurchases():i===8?openSettings():toast("هذا القسم قيد البناء"));
+document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===7?openReports():i===6?openAccounts():i===5?openCenter():i===0?openOrders():i===1?openClients():i===2?openFactories():i===3?openStock():i===4?openPurchases():i===8?openSettings():toast("هذا القسم قيد البناء"));
 function openClients(){
   show("clients");
   if(!db){toast("الاتصال بالخادم غير مُعدّ");return}
@@ -1224,6 +1251,81 @@ $("caSave").onclick=()=>{
   audit(ref.id,"create",null,{type:t,amount:a},"cash");
   $("caModal").classList.remove("on");toast("تم الحفظ على الجهاز…");
 };
+
+// ===== التقارير =====
+let rpCur=null;
+const S=(a,fn)=>rd(a.reduce((t,x)=>t+fn(x),0));
+const kp=k=>(k||"").split("|");
+function RF(){return{from:$("rpFrom").value,to:$("rpTo").value,cust:$("rpCust").value,fac:$("rpFac").value,prod:$("rpProd").value,col:$("rpCol").value,fab:$("rpFab").value,siz:$("rpSiz").value}}
+const inD=(d,f)=>(!f.from||(d||"")>=f.from)&&(!f.to||(d||"")<=f.to);
+function plFor(P,E){const cu=ords.filter(o=>o.destType==="customer"&&o.status!=="ملغي");
+  const so=S(cu.filter(o=>P(o.date)),o=>o.saleTotal||0),sc=S(cmoves.filter(m=>m.type==="sale"&&P(m.date)),m=>-m.qty*(m.unitPrice||0)),mfg=S(recs.filter(r=>r.status!=="void"&&P(r.date)),r=>r.lines.reduce((t,l)=>t+l.good*(l.mfgPrice||0),0)),fab=S(moves.filter(m=>m.type==="consume"&&P(m.date)),m=>-m.qty*avgC(m.key)),gx=S(E.filter(e=>e.src==="exp"&&P(e.d)),e=>-e.amt),fx=S(led.filter(x=>x.kind==="exp"&&x.status!=="void"&&P(x.date)),x=>x.amount);
+  return[so,sc,mfg,fab,gx,fx,rd(so+sc-mfg-fab-gx-fx)]}
+const REPORTS={
+ sales:{t:"تقرير المبيعات",fn:f=>{const rows=[];ords.filter(o=>o.destType==="customer"&&o.status!=="ملغي"&&inD(o.date,f)&&(!f.cust||o.custId===f.cust)&&(!f.fac||o.fac===f.fac)).forEach(o=>{const ls=(o.lines||[]).filter(l=>(!f.prod||l.product===f.prod)&&(!f.col||l.color===f.col));if(!ls.length)return;const pd=paidOf(o.id);rows.push([o.no,o.date,o.custName,o.facName,S(ls,l=>l.pieces),S(ls,l=>l.pieces*(l.salePrice||0)),pd,rd((o.saleTotal||0)-pd),o.status])});
+  return{cols:["الأوردر","التاريخ","العميل","المصنع","القطع","القيمة","المدفوع (للأوردر)","المتبقي (للأوردر)","الحالة"],rows,foot:["الإجمالي","","","",S(rows,r=>r[4]),S(rows,r=>r[5]),S(rows,r=>r[6]),S(rows,r=>r[7]),""]}}},
+ pl:{t:"الأرباح والخسائر (تقديري)",fn:f=>{const E=cashEvents(),all=[...ords.map(o=>o.date),...cmoves.map(m=>m.date),...recs.map(r=>r.date),...led.map(x=>x.date),...cash.map(c=>c.date),...moves.filter(m=>m.type==="consume").map(m=>m.date)].filter(Boolean),mons=[...new Set(all.filter(d=>inD(d,f)).map(d=>d.slice(0,7)))].sort(),rows=mons.map(m=>[m,...plFor(d=>(d||"").startsWith(m)&&inD(d,f),E)]);
+  return{cols:["الشهر","مبيعات الأوردرات","مبيعات السنتر","تكلفة التصنيع","تكلفة القماش","مصروفات عامة","مصروفات مصانع","الربح التقديري"],rows,foot:["الإجمالي",...[1,2,3,4,5,6,7].map(i=>S(rows,r=>r[i]))],note:"مبيعات − تكلفة الإنتاج المستلم − المصروفات. مش مطابق بالضرورة للفلوس اللي دخلت."}}},
+ cash:{t:"تقرير الخزنة",fn:f=>{const E=cashEvents().filter(e=>inD(e.d,f)),rows=E.map(e=>[e.d,e.acc,e.desc,e.amt>0?e.amt:0,e.amt<0?-e.amt:0]);return{cols:["التاريخ","الخزينة","البيان","داخل","خارج"],rows,foot:["الإجمالي","","",S(rows,r=>r[3]),S(rows,r=>r[4])]}}},
+ cust:{t:"تقرير العملاء",fn:f=>{const rows=[];clients.filter(c=>!f.cust||c.id===f.cust).forEach(c=>{const L=ords.filter(o=>o.custId===c.id&&o.status!=="ملغي"&&inD(o.date,f));if(!L.length)return;const v=S(L,o=>o.saleTotal||0),pd=S(L,o=>paidOf(o.id));rows.push([c.name+(c.org?" — "+c.org:""),L.length,S(L,o=>o.piecesTotal||0),v,pd,rd(v-pd)])});
+  return{cols:["العميل","عدد الأوردرات","القطع","قيمة المبيعات","المدفوع","المتبقي"],rows,foot:["الإجمالي",S(rows,r=>r[1]),S(rows,r=>r[2]),S(rows,r=>r[3]),S(rows,r=>r[4]),S(rows,r=>r[5])]}}},
+ fac:{t:"تقرير المصانع",fn:f=>{const rows=[];facs.filter(x=>!f.fac||x.id===f.fac).forEach(x=>{const O=ords.filter(o=>o.fac===x.id&&o.status!=="ملغي"&&inD(o.date,f)),R=recs.filter(r=>r.fac===x.id&&r.status!=="void"&&inD(r.date,f)),got=S(R,r=>r.lines.reduce((t,l)=>t+l.good,0)),ord=S(O,o=>o.piecesTotal||0),Lg=led.filter(l=>l.factoryId===x.id&&l.status!=="void"),mf=S(R,r=>r.lines.reduce((t,l)=>t+l.good*(l.mfgPrice||0),0)),allDue=S(recs.filter(r=>r.fac===x.id&&r.status!=="void"),r=>r.lines.reduce((t,l)=>t+l.good*(l.mfgPrice||0),0))+S(Lg.filter(l=>l.kind==="exp"),l=>l.amount)-S(Lg.filter(l=>l.kind==="pay"),l=>l.amount);
+    rows.push([x.name,O.length,ord,got,ord?Math.round(got/ord*100)+"٪":"-",O.filter(o=>o.due&&o.due<today()&&!DONE.includes(o.status)).length,mf,S(Lg.filter(l=>l.kind==="exp"&&inD(l.date,f)),l=>l.amount),S(Lg.filter(l=>l.kind==="pay"&&inD(l.date,f)),l=>l.amount),rd(allDue),S(moves.filter(m=>m.loc===x.id&&m.unit==="كيلو"),m=>m.qty)])});
+  return{cols:["المصنع","الأوردرات","مطلوب","مستلم","الإنجاز","متأخر","مستحقات التصنيع","مصروفات","مدفوع","المتبقي علينا (إجمالي)","قماش عنده (كجم)"],rows,foot:["الإجمالي",...[1,2,3].map(i=>S(rows,r=>r[i])),"",S(rows,r=>r[5]),...[6,7,8,9,10].map(i=>S(rows,r=>r[i]))]}}},
+ buy:{t:"تقرير المشتريات",fn:f=>{const rows=[];purs.filter(x=>x.status!=="void"&&inD(x.date,f)).forEach(x=>(x.items||[]).forEach(i=>{const p=kp(i.key);if(f.fab&&!(p[0]==="خامة"&&p[1]===f.fab))return;if(f.col&&p[3]!==f.col)return;rows.push([x.date,x.supplier||"",x.invoiceNo||"",i.label,i.qty,i.unit,i.price,i.total,rd(i.qty*(i.cost||i.price))])}));
+  return{cols:["التاريخ","المورد","الفاتورة","الصنف","الكمية","الوحدة","السعر","الإجمالي","بعد المصاريف"],rows,foot:["الإجمالي","","","","","","",S(rows,r=>r[7]),S(rows,r=>r[8])]}}},
+ inv:{t:"تقرير المخزون (الخامات)",fn:f=>{const locs=[{id:"main",n:"المخزن"},...facs.map(x=>({id:x.id,n:x.name}))].filter(l=>!f.fac||l.id===f.fac),rows=[];locs.forEach(l=>bal(l.id).filter(b=>b.qty!==0).forEach(b=>{const p=kp(b.key);if(f.fab&&!(p[0]==="خامة"&&p[1]===f.fab))return;if(f.col&&p[3]!==f.col)return;const a=avgC(b.key);rows.push([b.label,l.n,b.qty,b.unit,rd(a),rd(a*b.qty)])}));
+  return{cols:["الصنف","المكان","الكمية","الوحدة","متوسط التكلفة","القيمة"],rows,foot:["الإجمالي","","","","",S(rows,r=>r[5])]}}},
+ cons:{t:"تقرير استهلاك القماش بالمصانع",fn:f=>{const g={};moves.filter(m=>m.loc!=="main"&&(!f.fac||m.loc===f.fac)).forEach(m=>{const p=kp(m.key);if(f.fab&&!(p[0]==="خامة"&&p[1]===f.fab))return;if(f.col&&p[3]!==f.col)return;const k=m.loc+"|"+m.key,o=g[k]||(g[k]={loc:m.loc,label:m.label,inn:0,cons:0,ret:0,adj:0,bal:0});
+    if(f.to&&(m.date||"")>f.to)return;o.bal+=m.qty;if(!inD(m.date,f))return;if(m.type==="adjust")o.adj+=m.qty;else if(m.type==="consume")o.cons-=m.qty;else if(m.qty>0)o.inn+=m.qty;else o.ret-=m.qty});
+  const rows=Object.values(g).map(o=>[(facs.find(x=>x.id===o.loc)||{}).name||"",o.label,rd(o.inn),rd(o.cons),rd(o.ret),rd(o.adj),rd(o.bal)]);return{cols:["المصنع","الخامة","وصل","استُهلك (متوقع)","مرتجع/هالك","تسوية","الرصيد"],rows,foot:["الإجمالي","",...[2,3,4,5,6].map(i=>S(rows,r=>r[i]))]}}},
+ prod:{t:"تقرير الإنتاج المستلم",fn:f=>{const g={};recs.filter(r=>r.status!=="void"&&inD(r.date,f)&&(!f.fac||r.fac===f.fac)&&(!f.cust||(ords.find(o=>o.id===r.orderId)||{}).custId===f.cust)).forEach(r=>r.lines.forEach(l=>{if(f.prod&&l.product!==f.prod)return;if(f.col&&l.color!==f.col)return;l.sizes.forEach(z=>{if(f.siz&&z.s!==f.siz)return;const k=[r.facName,l.product,l.color,z.s].join("|");g[k]=(g[k]||0)+z.q})}));
+  const rows=Object.keys(g).sort().map(k=>[...k.split("|"),g[k]]);return{cols:["المصنع","المنتج","اللون","المقاس","الكمية"],rows,foot:["الإجمالي","","","",S(rows,r=>r[4])]}}},
+ debt:{t:"تقرير المديونيات (الوضع الحالي)",fn:f=>{const rows=[];clients.forEach(c=>{const L=ords.filter(o=>o.custId===c.id&&o.status!=="ملغي"),v=S(L,o=>o.saleTotal||0),pd=S(L,o=>paidOf(o.id));if(rd(v-pd)>0)rows.push(["عميل",c.name,v,pd,rd(v-pd)])});
+  const sp={};purs.filter(x=>x.status!=="void").forEach(x=>{const k=x.supplier||"بدون اسم",o=sp[k]||(sp[k]=[0,0]);o[0]+=x.total||0;o[1]+=(x.payments||[]).reduce((t,y)=>t+y.amount,0)});Object.keys(sp).forEach(k=>{if(rd(sp[k][0]-sp[k][1])>0)rows.push(["مورد",k,rd(sp[k][0]),rd(sp[k][1]),rd(sp[k][0]-sp[k][1])])});
+  facs.forEach(x=>{const Lg=led.filter(l=>l.factoryId===x.id&&l.status!=="void"),d=S(recs.filter(r=>r.fac===x.id&&r.status!=="void"),r=>r.lines.reduce((t,l)=>t+l.good*(l.mfgPrice||0),0))+S(Lg.filter(l=>l.kind==="exp"),l=>l.amount),pd=S(Lg.filter(l=>l.kind==="pay"),l=>l.amount);if(rd(d-pd)!==0)rows.push(["مصنع",x.name,d,pd,rd(d-pd)])});
+  return{cols:["النوع","الجهة","الإجمالي","المدفوع","المتبقي"],rows,foot:["","الإجمالي",S(rows,r=>r[2]),S(rows,r=>r[3]),S(rows,r=>r[4])],note:"المتبقي عند العملاء ليك، وعند الموردين والمصانع عليك."}}},
+ late:{t:"تقرير الأوردرات المتأخرة",fn:f=>{const t=today(),rows=ords.filter(o=>o.due&&o.due<t&&!DONE.includes(o.status)&&(!f.fac||o.fac===f.fac)&&(!f.cust||o.custId===f.cust)).map(o=>[o.no,o.destType==="center"?"السنتر — "+(o.cat||""):o.custName,o.facName,o.due,Math.round((new Date(t)-new Date(o.due))/864e5),o.status,recvTot(o.id)+"/"+(o.piecesTotal||0)]);return{cols:["الأوردر","الوجهة","المصنع","موعد التسليم","أيام التأخر","الحالة","مستلم/مطلوب"],rows,foot:null}}},
+ waste:{t:"تقرير الهالك والتسويات",fn:f=>{const T={waste:"هالك",adjust:"تسوية",void:"إلغاء فاتورة"},rows=moves.filter(m=>T[m.type]&&inD(m.date,f)&&(!f.fac||m.loc===f.fac)).filter(m=>{const p=kp(m.key);return(!f.fab||(p[0]==="خامة"&&p[1]===f.fab))&&(!f.col||p[3]===f.col)}).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(m=>[m.date,m.label,m.loc==="main"?"المخزن":((facs.find(x=>x.id===m.loc)||{}).name||""),T[m.type],m.qty,m.unit,m.note||""]);return{cols:["التاريخ","الصنف","المكان","النوع","الكمية","الوحدة","ملاحظة"],rows,foot:null}}},
+ center:{t:"تقرير السنتر",fn:f=>{const g={};cmoves.filter(m=>(!f.cust||m.catId===f.cust)&&(!f.prod||m.product===f.prod)&&(!f.col||m.color===f.col)&&(!f.siz||m.size===f.siz)).forEach(m=>{const k=ckey(m)+"|"+m.product,o=g[k]||(g[k]={ck:ckey(m),product:m.product,add:0,sold:0,rev:0,cost:0,rem:0});o.rem+=m.qty;if(!inD(m.date,f))return;if(m.type==="sale"){o.sold-=m.qty;o.rev+=-m.qty*(m.unitPrice||0);o.cost+=-m.qty*(m.unitCost||0)}else if(m.type==="in"||m.type==="open")o.add+=m.qty});
+  const rows=Object.values(g).map(o=>[catName(o.ck),o.product,o.add,o.sold,rd(o.rev),rd(o.cost),rd(o.rev-o.cost),o.rem]);return{cols:["الفئة","المنتج","أُضيف","اتباع","الإيراد","التكلفة","الربح","الباقي (حالياً)"],rows,foot:["الإجمالي","",...[2,3,4,5,6,7].map(i=>S(rows,r=>r[i]))]}}}
+};
+function openReports(){
+  show("reports");if(!db){toast("الاتصال بالخادم غير مُعدّ");return}
+  startLists();startFacs();startMoves();startClients();startOrders();startPays();startRecs();startLed();startPur();startCM();startCash();
+  if(!$("rpSel").options.length)$("rpSel").innerHTML=Object.keys(REPORTS).map(k=>`<option value="${k}">${REPORTS[k].t}</option>`).join("");
+  fillRp();renderReport();
+  [1500,4000].forEach(t=>setTimeout(()=>{if($("reports").classList.contains("on")){fillRp();renderReport()}},t));
+}
+function fillRp(){
+  const o=(a,t)=>`<option value="">${t}</option>`+a;
+  const keep=["rpCust","rpFac","rpProd","rpCol","rpFab","rpSiz"].map(i=>$(i).value);
+  $("rpCust").innerHTML=o(clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join(""),"الكل");
+  $("rpFac").innerHTML=o(facs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(""),"الكل");
+  $("rpProd").innerHTML=o(opt(LISTS.products),"الكل");$("rpCol").innerHTML=o(opt(LISTS.colors),"الكل");$("rpFab").innerHTML=o(opt(LISTS.fabrics),"الكل");$("rpSiz").innerHTML=o(opt(LISTS.sizes),"الكل");
+  ["rpCust","rpFac","rpProd","rpCol","rpFab","rpSiz"].forEach((i,n)=>$(i).value=keep[n]||"");
+}
+function renderReport(){
+  const f=RF(),k=$("rpSel").value,def=REPORTS[k];if(!def)return;const r=def.fn(f);
+  const sel=i=>{const e=$(i);return e.value?e.options[e.selectedIndex].text:""},ft=[f.from?"من "+f.from:"",f.to?"إلى "+f.to:"",sel("rpCust")&&"عميل: "+sel("rpCust"),sel("rpFac")&&"مصنع: "+sel("rpFac"),f.prod&&"منتج: "+f.prod,f.col&&"لون: "+f.col,f.fab&&"خامة: "+f.fab,f.siz&&"مقاس: "+f.siz].filter(Boolean).join(" • ");
+  rpCur={title:def.t,filters:ft,...r};
+  const fmt=v=>typeof v==="number"?Number(rd(v)).toLocaleString("en"):esc(v);
+  $("rpOut").innerHTML=`<div class="m"><b>${def.t}</b>${ft?" — "+esc(ft):""}</div>${r.note?`<div class="m" style="color:var(--mut)">${esc(r.note)}</div>`:""}${r.rows.length?`<div style="overflow:auto"><table class="rt"><thead><tr>${r.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${r.rows.map(x=>`<tr>${x.map(v=>`<td>${fmt(v)}</td>`).join("")}</tr>`).join("")}</tbody>${r.foot?`<tfoot><tr>${r.foot.map(v=>`<td>${fmt(v)}</td>`).join("")}</tr></tfoot>`:""}</table></div>`:'<div class="empty">لا توجد بيانات بالفلاتر دي.</div>'}`;
+}
+["rpSel","rpFrom","rpTo","rpCust","rpFac","rpProd","rpCol","rpFab","rpSiz"].forEach(i=>$(i).onchange=renderReport);
+$("rpBack").onclick=()=>show("dash");
+$("rpCsv").onclick=()=>{
+  if(!rpCur||!rpCur.rows.length){toast("مفيش بيانات للتصدير");return}
+  const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"',csv="\ufeff"+[[rpCur.title+(rpCur.filters?" — "+rpCur.filters:"")],rpCur.cols,...rpCur.rows,...(rpCur.foot?[rpCur.foot]:[])].map(r=>r.map(q).join(",")).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="EL-LITHY-"+$("rpSel").value+"-"+today()+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast("تم تجهيز ملف Excel (CSV)");
+};
+$("rpPdf").onclick=()=>{
+  if(!rpCur||!rpCur.rows.length){toast("مفيش بيانات للطباعة");return}
+  const fmt=v=>typeof v==="number"?Number(rd(v)).toLocaleString("en"):esc(v);
+  $("printArea").innerHTML=`<div style="text-align:center"><img class="pl" src="${IMG.slice(4,-1)}"></div><h2>${esc(rpCur.title)}</h2><div>${esc(rpCur.filters||"كل الفترة")} — تاريخ الطباعة: ${today()}</div>${rpCur.note?`<div>${esc(rpCur.note)}</div>`:""}<table><thead><tr>${rpCur.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rpCur.rows.map(x=>`<tr>${x.map(v=>`<td>${fmt(v)}</td>`).join("")}</tr>`).join("")}</tbody>${rpCur.foot?`<tfoot><tr>${rpCur.foot.map(v=>`<td>${fmt(v)}</td>`).join("")}</tr></tfoot>`:""}</table>`;
+  setTimeout(()=>window.print(),150);
+};
+window.addEventListener("afterprint",()=>{$("printArea").innerHTML=""});
 init2().catch(()=>{authReady=true;$("setup").textContent="⚠️ تعذّر الاتصال بالخادم. تأكد من الإنترنت ثم حدّث الصفحة.";route()});
 if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
