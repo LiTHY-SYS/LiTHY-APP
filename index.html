@@ -101,6 +101,9 @@ html[dir=rtl] .eye{right:auto;left:0}
 .av.big{width:96px;height:96px;font-size:40px}
 .lgp{display:flex;gap:14px;align-items:center;margin:12px 0 4px}
 .lgb{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+
+.itm{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#101011}
+.itm .row2{margin-top:8px}.itm .row2:first-child{margin-top:0}
 </style>
 </head>
 <body>
@@ -129,7 +132,7 @@ html[dir=rtl] .eye{right:auto;left:0}
 <div id="dash" class="screen">
   <div class="top">
     <div class="brand"><i></i>EL-LITHY</div>
-    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v6</span><button id="out">خروج</button></div>
+    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v8</span><button id="out">خروج</button></div>
   </div>
   <div class="grid" id="grid"></div>
 </div>
@@ -172,7 +175,7 @@ html[dir=rtl] .eye{right:auto;left:0}
   </div></div>
 </div>
 <div id="settings" class="screen">
-  <div class="top"><div class="brand"><button id="sBack" style="border:0;font-size:22px">→</button>الإعدادات</div></div>
+  <div class="top"><div class="brand"><button id="sBack" style="border:0;font-size:22px">→</button>الإعدادات</div><button class="gold" id="sNewList">+ قائمة جديدة</button></div>
   <div class="bar"><div class="empty" style="padding:6px 0 0;text-align:right">قوائم الاختيار اللي بتظهر في كل الأقسام بتتعدّل من هنا. حذف عنصر من القائمة ما بيمسحش السجلات القديمة.</div></div>
   <div class="list" id="sList"></div>
   <div class="modal" id="sModal"><div class="sheet">
@@ -180,7 +183,46 @@ html[dir=rtl] .eye{right:auto;left:0}
     <div class="chips" id="sChips" style="margin:12px 0"></div>
     <label>إضافة عنصر جديد</label>
     <div class="row2" style="grid-template-columns:1fr auto"><input id="sNew" placeholder="اكتب الاسم ثم اضغط إضافة" autocomplete="off"><button class="gold" id="sAdd">إضافة</button></div>
-    <div class="acts"><button id="sDone">تم</button></div>
+    <div class="acts"><button id="sRen" style="display:none">إعادة تسمية القائمة</button><button id="sDel" style="display:none">حذف القائمة</button><button id="sDone">تم</button></div>
+  </div></div>
+</div>
+<div id="purchases" class="screen">
+  <div class="top"><div class="brand"><button id="pcBack" style="border:0;font-size:22px">→</button>المشتريات</div><button class="gold" id="pcAdd">+ فاتورة شراء</button></div>
+  <div class="bar"><input id="pcQ" placeholder="بحث بالمورد أو رقم الفاتورة أو الصنف..." autocomplete="off"><div class="chips" id="pcChips"></div></div>
+  <div class="list" id="pcList"></div>
+  <div class="modal" id="pModal"><div class="sheet">
+    <h3>فاتورة شراء</h3>
+    <div class="row2"><div><label>التاريخ</label><input id="pDate" type="date" dir="ltr"></div><div><label>رقم الفاتورة</label><input id="pInv" dir="ltr"></div></div>
+    <label>اسم المورد / المحل</label><input id="pSup">
+    <label>الأصناف</label><div id="pItems"></div>
+    <div class="acts" style="margin-top:0"><button type="button" id="pAddF">+ خامة (قماش)</button><button type="button" id="pAddA">+ إكسسوار / مستلزم</button></div>
+    <div class="row2"><div><label>مصاريف إضافية (نقل...)</label><input id="pExtra" inputmode="decimal" dir="ltr"></div><div><label>المدفوع الآن</label><input id="pPaid" inputmode="decimal" dir="ltr"></div></div>
+    <label>الاستلام</label><select id="pDest"></select>
+    <div class="lgp"><div class="av big" id="pImg">🧾</div><div class="lgb"><button type="button" class="chip" id="pPick">📷 صورة الفاتورة</button><button type="button" class="chip" id="pUnpick" style="display:none">حذف الصورة</button><input type="file" id="pFile" accept="image/*" hidden></div></div>
+    <label>ملاحظات</label><textarea id="pNotes"></textarea>
+    <div class="empty" id="pSum" style="text-align:right;padding:10px 0"></div>
+    <div class="err" id="pErr"></div>
+    <div class="acts"><button id="pCancel">إلغاء</button><button class="gold" id="pSave">حفظ الفاتورة</button></div>
+    <datalist id="accNames"></datalist>
+  </div></div>
+  <div class="modal" id="pdModal"><div class="sheet"><div id="pdBody"></div>
+    <div class="acts"><button id="pdClose">إغلاق</button><button id="pdPay">+ دفعة</button><button id="pdVoid">إلغاء الفاتورة</button></div>
+  </div></div>
+</div>
+<div id="stock" class="screen">
+  <div class="top"><div class="brand"><button id="stBack" style="border:0;font-size:22px">→</button>المخزن</div><button class="gold" id="stAdd">+ حركة مخزنية</button></div>
+  <div class="bar"><input id="stQ" placeholder="بحث بالصنف..." autocomplete="off"><div class="chips" id="stTabs"></div><div class="chips" id="stLocs"></div></div>
+  <div class="list" id="stList"></div>
+  <div class="modal" id="mvModal"><div class="sheet">
+    <h3>حركة مخزنية</h3>
+    <label>نوع الحركة</label><select id="mvType"><option value="issue">صرف خامة لمصنع</option><option value="return">استلام مرتجع من مصنع</option><option value="waste">تسجيل هالك</option><option value="adjust">تسوية جرد (الكمية الفعلية)</option></select>
+    <label id="mvLocL">المصنع</label><select id="mvLoc"></select>
+    <label>الصنف</label><select id="mvItem"></select>
+    <div class="empty" id="mvBal" style="text-align:right;padding:4px 0"></div>
+    <div class="row2"><div><label id="mvQL">الكمية</label><input id="mvQ" inputmode="decimal" dir="ltr"></div><div><label>التاريخ</label><input id="mvDate" type="date" dir="ltr"></div></div>
+    <label>السبب / ملاحظة *</label><input id="mvNote">
+    <div class="err" id="mvErr"></div>
+    <div class="acts"><button id="mvCancel">إلغاء</button><button class="gold" id="mvSave">حفظ</button></div>
   </div></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -271,7 +313,7 @@ $("form").onsubmit = async e => {
 
 $("out").onclick = async () => {
   if(unsubC){unsubC();unsubC=null}
-  if(unsubF){unsubF();unsubF=null}if(unsubS){unsubS();unsubS=null}
+  if(unsubF){unsubF();unsubF=null}if(unsubS){unsubS();unsubS=null}if(unsubM){unsubM();unsubM=null}if(unsubP){unsubP();unsubP=null}
   if(auth) await fb.AU.signOut(auth);
   $("dash").classList.remove("in"); show("login");
 };
@@ -292,7 +334,7 @@ const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2600)}
 const who=()=>user?user.email.split("@")[0]:"?";
 function audit(docId,action,before,after,col="clients"){try{fb.FS.addDoc(fb.FS.collection(db,"audit"),{col,docId,action,by:who(),at:fb.FS.serverTimestamp(),before:before||null,after:after||null}).catch(()=>{})}catch(e){}}
-document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===1?openClients():i===2?openFactories():i===8?openSettings():toast("هذا القسم قيد البناء"));
+document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===1?openClients():i===2?openFactories():i===3?openStock():i===4?openPurchases():i===8?openSettings():toast("هذا القسم قيد البناء"));
 function openClients(){
   show("clients");
   if(!db){toast("الاتصال بالخادم غير مُعدّ");return}
@@ -353,7 +395,7 @@ function openFactories(){
   show("factories");
   if(!db){toast("الاتصال بالخادم غير مُعدّ");return}
   startLists();
-  if(!unsubF){unsubF=fb.FS.onSnapshot(fb.FS.query(fb.FS.collection(db,"factories"),fb.FS.orderBy("name")),{includeMetadataChanges:true},sn=>{facs=sn.docs.map(d=>({id:d.id,_p:d.metadata.hasPendingWrites,...d.data()}));renderF()},()=>toast("تعذّر تحميل المصانع"))}
+  startFacs();
   renderF();
 }
 function renderF(){
@@ -425,13 +467,14 @@ const LDEF={
   pay:["نقدي","تحويل بنكي","محفظة إلكترونية"]
 };
 const LNAME={products:"المنتجات",sizes:"المقاسات",fabrics:"أنواع الخامات",blends:"نسب الخلط",colors:"الألوان",cats:"فئات السنتر (حكومي / مدارس خاصة)",expcats:"تصنيفات المصروفات",pay:"طرق الدفع"};
-let LISTS={...LDEF},sKey=null;
+let LISTS={...LDEF},sKey=null,CMETA=[];
+const lname=k=>LNAME[k]||((CMETA.find(m=>m.k===k)||{}).name)||k;
 function startLists(){
   if(unsubS||!db)return;
   const r=fb.FS.doc(db,"settings","lists");
   unsubS=fb.FS.onSnapshot(r,d=>{
     const x=d.exists()?d.data():{};LISTS={...LDEF};
-    for(const k in LDEF)if(Array.isArray(x[k]))LISTS[k]=x[k];
+    for(const k in LDEF)if(Array.isArray(x[k]))LISTS[k]=x[k];CMETA=Array.isArray(x.customMeta)?x.customMeta:[];CMETA.forEach(m=>{LISTS[m.k]=Array.isArray(x[m.k])?x[m.k]:[]});
     prods=LISTS.products;
     if(!d.exists()&&!d.metadata.fromCache)fb.FS.setDoc(r,LDEF,{merge:true}).catch(()=>{});
     if($("settings").classList.contains("on")){renderS();if(sKey)renderSM()}
@@ -439,16 +482,14 @@ function startLists(){
 }
 function openSettings(){show("settings");if(!db){toast("الاتصال بالخادم غير مُعدّ");return}startLists();renderS()}
 function renderS(){
-  $("sList").innerHTML=Object.keys(LDEF).map(k=>`<button class="cc" data-k="${k}"><div class="inf"><b>${LNAME[k]}</b><span class="tag">${LISTS[k].length}</span><div class="m">${LISTS[k].slice(0,6).map(esc).join(" • ")}${LISTS[k].length>6?" …":""}</div></div></button>`).join("");
-  $("sList").querySelectorAll(".cc").forEach(b=>b.onclick=()=>{sKey=b.dataset.k;$("sT").textContent=LNAME[sKey];renderSM();$("sModal").classList.add("on")});
+  $("sList").innerHTML=Object.keys(LISTS).map(k=>`<button class="cc" data-k="${k}"><div class="inf"><b>${lname(k)}</b><span class="tag">${LISTS[k].length}</span><div class="m">${LISTS[k].slice(0,6).map(esc).join(" • ")}${LISTS[k].length>6?" …":""}</div></div></button>`).join("");
+  $("sList").querySelectorAll(".cc").forEach(b=>b.onclick=()=>{sKey=b.dataset.k;$("sT").textContent=lname(sKey);renderSM();$("sModal").classList.add("on")});
 }
 function renderSM(){
-  $("sChips").innerHTML=LISTS[sKey].map((x,i)=>`<button class="chip" data-i="${i}">${esc(x)} ✕</button>`).join("")||'<div class="empty" style="padding:6px">القائمة فاضية</div>';
-  $("sChips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
-    const i=+b.dataset.i,x=LISTS[sKey][i];
-    if(!confirm("حذف «"+x+"» من القائمة؟ السجلات القديمة ما بتتأثرش."))return;
-    saveList(LISTS[sKey].filter((_,j)=>j!==i));
-  });
+  $("sChips").innerHTML=LISTS[sKey].map((x,i)=>`<span style="display:inline-flex;gap:4px"><button class="chip" data-e="${i}">${esc(x)} ✎</button><button class="chip" data-i="${i}">✕</button></span>`).join("")||'<div class="empty" style="padding:6px">القائمة فاضية</div>';
+  $("sChips").querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const i=+b.dataset.e,x=LISTS[sKey][i],n=(prompt("تعديل الاسم (السجلات القديمة ما بتتغيرش)",x)||"").trim();if(!n||n===x)return;if(LISTS[sKey].includes(n)){toast("الاسم ده موجود بالفعل");return}saveList(LISTS[sKey].map((y,j)=>j===i?n:y))});
+  $("sChips").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,x=LISTS[sKey][i];if(!confirm("حذف «"+x+"» من القائمة؟ السجلات القديمة ما بتتأثرش."))return;saveList(LISTS[sKey].filter((_,j)=>j!==i))});
+  const c=CMETA.some(m=>m.k===sKey);$("sRen").style.display=$("sDel").style.display=c?"block":"none";
 }
 function saveList(arr){
   const before=LISTS[sKey];LISTS[sKey]=arr;if(sKey==="products")prods=arr;renderSM();renderS();
@@ -460,8 +501,159 @@ function addItem(){
   if(LISTS[sKey].includes(v)){toast("العنصر ده موجود بالفعل");return}
   $("sNew").value="";saveList([...LISTS[sKey],v]);
 }
+$("sNewList").onclick=()=>{const n=(prompt("اسم القائمة الجديدة (مثال: مقاسات خاصة، أنواع بادجات...)")||"").trim();if(!n)return;const k="c_"+Date.now();fb.FS.setDoc(fb.FS.doc(db,"settings","lists"),{customMeta:[...CMETA,{k,name:n}],[k]:[]},{merge:true}).catch(()=>toast("تعذّر الحفظ"));audit("lists","new_list",null,{name:n},"settings");toast("تمت إضافة القائمة")};
+$("sRen").onclick=()=>{const m=CMETA.find(z=>z.k===sKey);if(!m)return;const n=(prompt("اسم القائمة",m.name)||"").trim();if(!n)return;fb.FS.setDoc(fb.FS.doc(db,"settings","lists"),{customMeta:CMETA.map(z=>z.k===sKey?{...z,name:n}:z)},{merge:true}).catch(()=>toast("تعذّر الحفظ"));$("sT").textContent=n};
+$("sDel").onclick=()=>{if(!confirm("حذف القائمة بالكامل؟ السجلات القديمة ما بتتأثرش."))return;const k=sKey;fb.FS.updateDoc(fb.FS.doc(db,"settings","lists"),{customMeta:CMETA.filter(z=>z.k!==k),[k]:fb.FS.deleteField()}).catch(()=>toast("تعذّر الحفظ"));audit("lists","delete_list",{k},null,"settings");$("sModal").classList.remove("on");sKey=null};
 $("sBack").onclick=()=>show("dash");$("sDone").onclick=()=>{$("sModal").classList.remove("on");sKey=null};
 $("sAdd").onclick=addItem;$("sNew").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addItem()}};
+
+// ===== المشتريات والمخزن =====
+const num=v=>{const n=Number(String(v).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)));return isNaN(n)?0:n};
+const rd=n=>Math.round(n*1000)/1000;
+const today=()=>new Date().toISOString().slice(0,10);
+const MT={purchase:"شراء",issue:"صرف لمصنع",return:"مرتجع من مصنع",waste:"هالك",adjust:"تسوية جرد",void:"إلغاء فاتورة"};
+const UNITS=["قطعة","متر","كيلو","علبة","دستة","رول"];
+let moves=[],purs=[],unsubM=null,unsubP=null,pImgV="",pdCur=null,stTab="bal",stLoc="main",pVoid=false;
+const opt=(arr,sel,blank)=>(blank?'<option value=""></option>':"")+arr.map(x=>`<option ${x===sel?"selected":""}>${esc(x)}</option>`).join("");
+const locName=id=>id==="main"?"المخزن":((facs.find(f=>f.id===id)||{}).name||"مصنع");
+const activeFacs=()=>facs.filter(f=>f.status!=="archived");
+function startFacs(){if(unsubF||!db)return;unsubF=fb.FS.onSnapshot(fb.FS.query(fb.FS.collection(db,"factories"),fb.FS.orderBy("name")),{includeMetadataChanges:true},sn=>{facs=sn.docs.map(d=>({id:d.id,_p:d.metadata.hasPendingWrites,...d.data()}));renderF();if($("stock").classList.contains("on"))renderStock()},()=>toast("تعذّر تحميل المصانع"))}
+function startMoves(){if(unsubM||!db)return;unsubM=fb.FS.onSnapshot(fb.FS.collection(db,"stock_moves"),sn=>{moves=sn.docs.map(d=>({id:d.id,...d.data()}));if($("stock").classList.contains("on"))renderStock()},()=>toast("تعذّر تحميل المخزن"))}
+function startPur(){if(unsubP||!db)return;unsubP=fb.FS.onSnapshot(fb.FS.query(fb.FS.collection(db,"purchases"),fb.FS.orderBy("date","desc")),{includeMetadataChanges:true},sn=>{purs=sn.docs.map(d=>({id:d.id,_p:d.metadata.hasPendingWrites,...d.data()}));if($("purchases").classList.contains("on"))renderPur();if(pdCur&&$("pdModal").classList.contains("on")){pdCur=purs.find(z=>z.id===pdCur.id)||pdCur;renderPD()}},()=>toast("تعذّر تحميل المشتريات"))}
+const bal=loc=>{const m={};moves.forEach(x=>{if(x.loc!==loc)return;const o=m[x.key]||(m[x.key]={key:x.key,label:x.label,unit:x.unit,qty:0});o.qty=rd(o.qty+x.qty)});return Object.values(m)};
+const balOf=(loc,key)=>{const o=bal(loc).find(b=>b.key===key);return o?o.qty:0};
+const avgC=key=>{let q=0,v=0;moves.forEach(x=>{if(x.key===key&&(x.type==="purchase"||x.type==="void")&&x.cost!=null){q+=x.qty;v+=x.qty*x.cost}});return q>0?v/q:0};
+const sec=t=>(t&&t.seconds)||0;
+
+// ---- المخزن ----
+function openStock(){show("stock");if(!db){toast("الاتصال بالخادم غير مُعدّ");return}startLists();startFacs();startMoves();renderStock()}
+function renderStock(){
+  const locs=[{id:"main",name:"المخزن"},...activeFacs().map(f=>({id:f.id,name:f.name}))];
+  $("stTabs").innerHTML=[["bal","الأرصدة"],["mov","الحركات"]].map(([k,t])=>`<button class="chip ${stTab===k?"on":""}" data-t="${k}">${t}</button>`).join("");
+  $("stLocs").innerHTML=stTab==="bal"?locs.map(l=>`<button class="chip ${stLoc===l.id?"on":""}" data-l="${l.id}">${esc(l.name)}</button>`).join(""):"";
+  $("stTabs").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{stTab=b.dataset.t;renderStock()});
+  $("stLocs").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{stLoc=b.dataset.l;renderStock()});
+  const q=$("stQ").value.trim().toLowerCase();
+  if(stTab==="bal"){
+    const l=bal(stLoc).filter(b=>b.qty!==0&&(!q||b.label.toLowerCase().includes(q))).sort((a,b)=>a.label.localeCompare(b.label,"ar"));
+    $("stList").innerHTML=l.length?l.map(b=>{const a=avgC(b.key);return `<div class="cc"><div class="inf"><b>${esc(b.label)}</b><span class="tag">${b.qty} ${esc(b.unit)}</span>${b.qty<0?'<span class="tag ar" style="color:var(--err)">رصيد سالب!</span>':""}<div class="m">${a?`متوسط التكلفة: ${rd(a)} • القيمة: ${rd(a*b.qty)}`:""}</div></div></div>`}).join(""):'<div class="empty">لا توجد أرصدة هنا.<br>سجّل فاتورة شراء من «المشتريات» عشان تدخل خامات.</div>';
+  }else{
+    const l=moves.filter(x=>!q||x.label.toLowerCase().includes(q)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||sec(b.createdAt)-sec(a.createdAt)).slice(0,100);
+    $("stList").innerHTML=l.length?l.map(x=>`<div class="cc"><div class="inf"><b>${esc(x.label)}</b><span class="tag">${x.qty>0?"+":""}${x.qty} ${esc(x.unit)}</span><span class="tag ar">${MT[x.type]||""}</span><div class="m">${esc(x.date)} • ${esc(locName(x.loc))}${x.note?" • "+esc(x.note):""}</div></div></div>`).join(""):'<div class="empty">لا توجد حركات بعد.</div>';
+  }
+}
+$("stQ").oninput=renderStock;$("stBack").onclick=()=>show("dash");
+function mvLocs(){const t=$("mvType").value,f=activeFacs().map(x=>({id:x.id,name:x.name}));return t==="issue"||t==="return"?f:[{id:"main",name:"المخزن"},...f]}
+function mvRefresh(){
+  const t=$("mvType").value,cur=$("mvLoc").value;
+  $("mvLocL").textContent=t==="issue"?"المصنع المستلم":t==="return"?"المصنع المرجِع":"المكان";
+  $("mvQL").textContent=t==="adjust"?"الكمية الفعلية (بعد الجرد)":"الكمية";
+  $("mvLoc").innerHTML=mvLocs().map(l=>`<option value="${l.id}" ${l.id===cur?"selected":""}>${esc(l.name)}</option>`).join("");
+  const src=t==="issue"?"main":$("mvLoc").value;
+  let items=t==="adjust"?[...new Map(moves.map(m=>[m.key,{key:m.key,label:m.label}])).values()]:bal(src).filter(b=>b.qty>0);
+  items.sort((a,b)=>a.label.localeCompare(b.label,"ar"));
+  const ci=$("mvItem").value;
+  $("mvItem").innerHTML=items.map(b=>`<option value="${esc(b.key)}" ${b.key===ci?"selected":""}>${esc(b.label)}</option>`).join("")||'<option value="">لا توجد أصناف متاحة</option>';
+  const k=$("mvItem").value;$("mvBal").textContent=k?`الرصيد المتاح في ${locName(src)}: ${balOf(src,k)}`:"";
+}
+$("stAdd").onclick=()=>{if(!moves.length&&!purs.length){}$("mvErr").textContent="";$("mvQ").value="";$("mvNote").value="";$("mvDate").value=today();$("mvType").value="issue";mvRefresh();$("mvModal").classList.add("on")};
+["mvType","mvLoc","mvItem"].forEach(i=>$(i).onchange=mvRefresh);$("mvCancel").onclick=()=>$("mvModal").classList.remove("on");
+$("mvSave").onclick=()=>{
+  const t=$("mvType").value,loc=$("mvLoc").value,key=$("mvItem").value,q=num($("mvQ").value),note=$("mvNote").value.trim(),date=$("mvDate").value||today();
+  const err=m=>$("mvErr").textContent=m;
+  if(!key)return err("اختار الصنف.");if(!loc)return err("اختار المكان.");if(!note)return err("اكتب سبب الحركة.");
+  const meta=moves.find(x=>x.key===key),base={date,key,label:meta.label,unit:meta.unit,note,createdAt:fb.FS.serverTimestamp(),createdBy:who()};
+  const src=t==="issue"?"main":loc;let docs=[];
+  if(t==="adjust"){const d=rd(q-balOf(loc,key));if(!d)return err("مفيش فرق بين الكمية الفعلية والرصيد.");if(q<0)return err("الكمية لازم تكون صفر أو أكتر.");docs=[{...base,loc,qty:d,type:"adjust"}]}
+  else{
+    if(!(q>0))return err("اكتب كمية أكبر من صفر.");
+    const av=balOf(src,key);if(q>av)return err(`الرصيد المتاح ${av} فقط.`);
+    if(t==="issue")docs=[{...base,loc:"main",qty:-q,type:"issue"},{...base,loc,qty:q,type:"issue"}];
+    else if(t==="return")docs=[{...base,loc,qty:-q,type:"return"},{...base,loc:"main",qty:q,type:"return"}];
+    else docs=[{...base,loc,qty:-q,type:"waste"}];
+  }
+  const b=fb.FS.writeBatch(db);docs.forEach(d=>b.set(fb.FS.doc(fb.FS.collection(db,"stock_moves")),d));
+  b.commit().then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
+  $("mvModal").classList.remove("on");toast("تم الحفظ على الجهاز…");
+};
+
+// ---- المشتريات ----
+function openPurchases(){show("purchases");if(!db){toast("الاتصال بالخادم غير مُعدّ");return}startLists();startFacs();startMoves();startPur();renderPur()}
+function renderPur(){
+  $("pcChips").innerHTML=[["النشطة",false],["الملغاة",true]].map(([t,v])=>`<button class="chip ${pVoid===v?"on":""}" data-v="${v}">${t}</button>`).join("");
+  $("pcChips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{pVoid=b.dataset.v==="true";renderPur()});
+  const q=$("pcQ").value.trim().toLowerCase();
+  const l=purs.filter(x=>(pVoid?x.status==="void":x.status!=="void")&&(!q||[x.supplier,x.invoiceNo,...(x.items||[]).map(i=>i.label)].join(" ").toLowerCase().includes(q)));
+  $("pcList").innerHTML=l.length?l.map(x=>{const paid=(x.payments||[]).reduce((s,y)=>s+y.amount,0),rem=rd((x.total||0)-paid);
+    return `<button class="cc" data-id="${x.id}"><div class="av" style="${x.image?`background-image:url(${x.image})`:""}">${x.image?"":"🧾"}</div><div class="inf"><b>${esc(x.supplier||"فاتورة شراء")}</b>${x._p?'<span class="tag ar">⏳ لم يُرفع للسيرفر بعد</span>':""}${rem>0?`<span class="tag ar" style="color:var(--err)">متبقي ${rem}</span>`:'<span class="tag">مدفوعة</span>'}<div class="m">${esc(x.date)} • إجمالي ${rd(x.total||0)} • ${(x.items||[]).length} أصناف</div><div class="m">${(x.items||[]).slice(0,3).map(i=>esc(i.label)+" "+i.qty+" "+esc(i.unit)).join(" • ")}</div></div></button>`}).join(""):`<div class="empty">${purs.length?"لا توجد نتائج":"لا توجد فواتير بعد.<br>دوس «+ فاتورة شراء» لتسجيل أول فاتورة."}</div>`;
+  $("pcList").querySelectorAll(".cc").forEach(b=>b.onclick=()=>{pdCur=purs.find(z=>z.id===b.dataset.id);renderPD();$("pdModal").classList.add("on")});
+}
+$("pcQ").oninput=renderPur;$("pcBack").onclick=()=>show("dash");
+function pAddItem(kind){
+  const r=document.createElement("div");r.className="itm";r.dataset.k=kind;
+  const n='<input class="iQ" inputmode="decimal" dir="ltr" placeholder="'+(kind==="f"?"الوزن بالكيلو":"الكمية")+'">',pr='<input class="iP" inputmode="decimal" dir="ltr" placeholder="'+(kind==="f"?"سعر الكيلو":"سعر الوحدة")+'">';
+  r.innerHTML=kind==="f"
+    ?`<div class="row2"><select class="iF">${opt(LISTS.fabrics)}</select><select class="iB">${opt(LISTS.blends)}</select></div><div class="row2"><select class="iC">${opt(LISTS.colors)}</select>${n}</div><div class="row2">${pr}<button type="button" class="chip iX">✕ حذف الصنف</button></div><div class="m iT"></div>`
+    :`<div class="row2"><input class="iN" list="accNames" placeholder="الاسم (سوست، زراير...)"><select class="iU">${opt(UNITS)}</select></div><div class="row2"><select class="iC">${opt(LISTS.colors,"",true)}</select>${n}</div><div class="row2">${pr}<button type="button" class="chip iX">✕ حذف الصنف</button></div><div class="m iT"></div>`;
+  r.querySelector(".iX").onclick=()=>{r.remove();pCalc()};$("pItems").appendChild(r);
+}
+function pCalc(){
+  let t=0;[...$("pItems").children].forEach(r=>{const l=rd(num(r.querySelector(".iQ").value)*num(r.querySelector(".iP").value));r.querySelector(".iT").textContent=l?"الإجمالي: "+l:"";t+=l});
+  const ex=num($("pExtra").value),tot=rd(t+ex),pd=num($("pPaid").value);
+  $("pSum").textContent=`إجمالي الأصناف: ${rd(t)} • بعد المصاريف: ${tot} • المتبقي: ${rd(tot-pd)}`;return{t:rd(t),ex,tot,pd};
+}
+const setPImg=u=>{pImgV=u||"";const e=$("pImg");e.style.backgroundImage=u?`url(${u})`:"";e.textContent=u?"":"🧾";$("pUnpick").style.display=u?"inline-block":"none"};
+$("pcAdd").onclick=()=>{
+  $("pErr").textContent="";["pInv","pSup","pExtra","pPaid","pNotes"].forEach(i=>$(i).value="");$("pDate").value=today();setPImg("");$("pItems").innerHTML="";pAddItem("f");
+  $("pDest").innerHTML='<option value="main">المخزن</option>'+activeFacs().map(f=>`<option value="${f.id}">مباشرة إلى ${esc(f.name)}</option>`).join("");
+  const names=[...new Set(moves.filter(m=>(m.key||"").startsWith("مستلزم|")).map(m=>m.key.split("|")[1]))];$("accNames").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
+  pCalc();$("pModal").classList.add("on");
+};
+$("pAddF").onclick=()=>pAddItem("f");$("pAddA").onclick=()=>pAddItem("a");$("pCancel").onclick=()=>$("pModal").classList.remove("on");
+["input","change"].forEach(e=>{$("pItems").addEventListener(e,pCalc);$("pExtra").addEventListener(e,pCalc);$("pPaid").addEventListener(e,pCalc)});
+$("pPick").onclick=()=>$("pFile").click();$("pUnpick").onclick=()=>setPImg("");
+$("pFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let u=await compress(f,900);if(u.length>600000)u=await compress(f,650);setPImg(u)}catch(x){toast("تعذّر قراءة الصورة")}e.target.value=""};
+$("pSave").onclick=()=>{
+  const c=pCalc(),err=m=>$("pErr").textContent=m,items=[];
+  for(const r of $("pItems").children){
+    const q=num(r.querySelector(".iQ").value),pr=num(r.querySelector(".iP").value);if(!q)continue;
+    const col=r.querySelector(".iC").value;let key,label,unit;
+    if(r.dataset.k==="f"){const f=r.querySelector(".iF").value,b=r.querySelector(".iB").value;key=["خامة",f,b,col].join("|");label=[f,b,col].filter(Boolean).join(" ");unit="كيلو"}
+    else{const n=r.querySelector(".iN").value.trim();if(!n)return err("اكتب اسم الإكسسوار / المستلزم.");key=["مستلزم",n,"",col].join("|");label=[n,col].filter(Boolean).join(" ");unit=r.querySelector(".iU").value}
+    items.push({key,label,unit,qty:q,price:pr,total:rd(q*pr)});
+  }
+  if(!items.length)return err("ضيف صنف واحد على الأقل بكمية.");
+  if(c.pd<0)return err("المدفوع مش صح.");
+  items.forEach(i=>{i.cost=rd((i.total+(c.t?c.ex*i.total/c.t:0))/i.qty)});
+  const dest=$("pDest").value,date=$("pDate").value||today(),now=fb.FS.serverTimestamp(),ref=fb.FS.doc(fb.FS.collection(db,"purchases"));
+  const data={date,supplier:$("pSup").value.trim(),invoiceNo:$("pInv").value.trim(),dest,destName:locName(dest),items,itemsTotal:c.t,extra:c.ex,total:c.tot,payments:c.pd>0?[{id:Date.now(),date,amount:c.pd,by:who()}]:[],notes:$("pNotes").value.trim(),image:pImgV,status:"active",createdAt:now,createdBy:who()};
+  const b=fb.FS.writeBatch(db);b.set(ref,data);
+  items.forEach(i=>b.set(fb.FS.doc(fb.FS.collection(db,"stock_moves")),{date,key:i.key,label:i.label,unit:i.unit,qty:i.qty,cost:i.cost,loc:dest,type:"purchase",ref:ref.id,note:data.supplier,createdAt:now,createdBy:who()}));
+  b.commit().then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
+  audit(ref.id,"create",null,{supplier:data.supplier,total:data.total,items:items.length,hasImage:!!pImgV},"purchases");
+  $("pModal").classList.remove("on");toast("تم الحفظ على الجهاز…");
+};
+function renderPD(){
+  const x=pdCur;if(!x)return;const paid=(x.payments||[]).reduce((s,y)=>s+y.amount,0),rem=rd((x.total||0)-paid);
+  $("pdBody").innerHTML=`<div class="m">${esc(x.date)}${x.invoiceNo?" • فاتورة "+esc(x.invoiceNo):""} • الاستلام: ${esc(x.destName||"المخزن")}${x.status==="void"?' • <b style="color:var(--err)">ملغاة: '+esc(x.voidReason||"")+"</b>":""}</div><h3>${esc(x.supplier||"فاتورة شراء")}</h3>${(x.items||[]).map(i=>`<div class="m">• ${esc(i.label)} — ${i.qty} ${esc(i.unit)} × ${i.price} = ${rd(i.total)}</div>`).join("")}${x.extra?`<div class="m">مصاريف إضافية: ${x.extra}</div>`:""}<div class="m" style="margin-top:8px"><b>الإجمالي: ${rd(x.total||0)} • المدفوع: ${rd(paid)} • المتبقي: ${rem}</b></div>${(x.payments||[]).map(y=>`<div class="m">دفعة ${y.amount} — ${esc(y.date)}</div>`).join("")}${x.notes?`<div class="m">ملاحظات: ${esc(x.notes)}</div>`:""}${x.image?`<img src="${x.image}" style="width:100%;border-radius:12px;margin-top:10px">`:""}`;
+  $("pdPay").style.display=$("pdVoid").style.display=x.status==="void"?"none":"block";
+}
+$("pdClose").onclick=()=>{$("pdModal").classList.remove("on");pdCur=null};
+$("pdPay").onclick=()=>{
+  const a=num(prompt("مبلغ الدفعة"));if(!(a>0))return;
+  fb.FS.updateDoc(fb.FS.doc(db,"purchases",pdCur.id),{payments:fb.FS.arrayUnion({id:Date.now(),date:today(),amount:a,by:who()})}).then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
+  audit(pdCur.id,"payment",null,{amount:a},"purchases");
+};
+$("pdVoid").onclick=()=>{
+  const reason=(prompt("سبب إلغاء الفاتورة (إلزامي)")||"").trim();if(!reason)return;
+  if(!confirm("هيتخصم الكميات من رصيد "+(pdCur.destName||"المخزن")+" وتفضل الفاتورة محفوظة كملغاة. تكمل؟"))return;
+  const x=pdCur,now=fb.FS.serverTimestamp(),b=fb.FS.writeBatch(db);
+  b.update(fb.FS.doc(db,"purchases",x.id),{status:"void",voidReason:reason,voidBy:who(),voidAt:now});
+  (x.items||[]).forEach(i=>b.set(fb.FS.doc(fb.FS.collection(db,"stock_moves")),{date:today(),key:i.key,label:i.label,unit:i.unit,qty:-i.qty,cost:i.cost,loc:x.dest,type:"void",ref:x.id,note:"إلغاء فاتورة: "+reason,createdAt:now,createdBy:who()}));
+  b.commit().then(()=>toast("تم إلغاء الفاتورة ✓")).catch(()=>toast("تعذّر الحفظ"));
+  audit(x.id,"void",{status:"active"},{status:"void",reason},"purchases");
+  $("pdModal").classList.remove("on");pdCur=null;
+};
 init2().catch(()=>{authReady=true;$("setup").textContent="⚠️ تعذّر الاتصال بالخادم. تأكد من الإنترنت ثم حدّث الصفحة.";route()});
 if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
