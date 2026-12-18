@@ -136,7 +136,7 @@ html[dir=rtl] .eye{right:auto;left:0}
 <div id="dash" class="screen">
   <div class="top">
     <div class="brand"><i></i>EL-LITHY</div>
-    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v9</span><button id="out">خروج</button></div>
+    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v10</span><button id="out">خروج</button></div>
   </div>
   <div class="grid" id="grid"></div>
 </div>
@@ -182,6 +182,14 @@ html[dir=rtl] .eye{right:auto;left:0}
   <div class="top"><div class="brand"><button id="sBack" style="border:0;font-size:22px">→</button>الإعدادات</div><button class="gold" id="sNewList">+ قائمة جديدة</button></div>
   <div class="bar"><div class="empty" style="padding:6px 0 0;text-align:right">قوائم الاختيار اللي بتظهر في كل الأقسام بتتعدّل من هنا. حذف عنصر من القائمة ما بيمسحش السجلات القديمة.</div></div>
   <div class="list" id="sList"></div>
+  <div class="modal" id="kModal"><div class="sheet">
+    <h3>استهلاك القماش — وزن القطعة</h3>
+    <div class="empty" style="text-align:right;padding:4px 0">اختار المنتج واكتب وزن القطعة بالجرام لكل مقاس (زي ما بتوزنها). السيستم بيحسب بيها القماش المطلوب للأوردر، والحاسبة بتقولك الإنتاج المتوقع من أي كمية قماش.</div>
+    <label>المنتج</label><select id="kProd"></select>
+    <div class="szg" id="kGrid" style="margin-top:10px"></div>
+    <label>نسبة الهالك المتوقعة % (تتضاف على كل الحسابات)</label><input id="kWaste" inputmode="decimal" dir="ltr">
+    <div class="acts"><button id="kDone">إغلاق</button><button class="gold" id="kSave">حفظ</button></div>
+  </div></div>
   <div class="modal" id="sModal"><div class="sheet">
     <h3 id="sT"></h3>
     <div class="chips" id="sChips" style="margin:12px 0"></div>
@@ -214,9 +222,18 @@ html[dir=rtl] .eye{right:auto;left:0}
   </div></div>
 </div>
 <div id="stock" class="screen">
-  <div class="top"><div class="brand"><button id="stBack" style="border:0;font-size:22px">→</button>المخزن</div><button class="gold" id="stAdd">+ حركة مخزنية</button></div>
+  <div class="top"><div class="brand"><button id="stBack" style="border:0;font-size:22px">→</button>المخزن</div><div style="display:flex;gap:8px"><button class="chip" id="stCalc">🧮 حاسبة الإنتاج</button><button class="gold" id="stAdd">+ حركة مخزنية</button></div></div>
   <div class="bar"><input id="stQ" placeholder="بحث بالصنف..." autocomplete="off"><div class="chips" id="stTabs"></div><div class="chips" id="stLocs"></div></div>
   <div class="list" id="stList"></div>
+  <div class="modal" id="cmModal"><div class="sheet">
+    <h3>حاسبة الإنتاج المتوقع</h3>
+    <label>المنتج</label><select id="cmProd"></select>
+    <label>اختار من رصيد خامة (اختياري)</label><select id="cmItem"></select>
+    <label>كمية القماش (كيلو)</label><input id="cmKg" inputmode="decimal" dir="ltr" placeholder="مثال: 40">
+    <label>المقاسات المطلوبة</label><div class="chips" id="cmSizes"></div>
+    <div id="cmRes" style="padding:12px 0"></div>
+    <div class="acts"><button id="cmClose">إغلاق</button></div>
+  </div></div>
   <div class="modal" id="mvModal"><div class="sheet">
     <h3>حركة مخزنية</h3>
     <label>نوع الحركة</label><select id="mvType"><option value="issue">صرف خامة لمصنع</option><option value="return">استلام مرتجع من مصنع</option><option value="waste">تسجيل هالك</option><option value="adjust">تسوية جرد (الكمية الفعلية)</option></select>
@@ -244,6 +261,7 @@ html[dir=rtl] .eye{right:auto;left:0}
     <label>الخامات المصروفة للمصنع</label><div id="oFab"></div><button type="button" class="chip" id="oAddFab">+ خامة</button>
     <label>ملاحظات</label><textarea id="oNotes"></textarea>
     <div class="empty" id="oSum" style="text-align:right;padding:10px 0"></div>
+    <div id="oFabSt"></div>
     <div class="err" id="oErr"></div>
     <div class="acts"><button id="oCancel">إلغاء</button><button class="gold" id="oSave">حفظ الأوردر</button></div>
   </div></div>
@@ -340,7 +358,7 @@ $("form").onsubmit = async e => {
 
 $("out").onclick = async () => {
   if(unsubC){unsubC();unsubC=null}
-  if(unsubF){unsubF();unsubF=null}if(unsubS){unsubS();unsubS=null}if(unsubM){unsubM();unsubM=null}if(unsubO){unsubO();unsubO=null}if(unsubP){unsubP();unsubP=null}
+  if(unsubF){unsubF();unsubF=null}if(unsubS){unsubS();unsubS=null}if(unsubM){unsubM();unsubM=null}if(unsubO){unsubO();unsubO=null}if(unsubK){unsubK();unsubK=null}if(unsubP){unsubP();unsubP=null}
   if(auth) await fb.AU.signOut(auth);
   $("dash").classList.remove("in"); show("login");
 };
@@ -498,6 +516,7 @@ let LISTS={...LDEF},sKey=null,CMETA=[];
 const lname=k=>LNAME[k]||((CMETA.find(m=>m.k===k)||{}).name)||k;
 function startLists(){
   if(unsubS||!db)return;
+  startCons();
   const r=fb.FS.doc(db,"settings","lists");
   unsubS=fb.FS.onSnapshot(r,d=>{
     const x=d.exists()?d.data():{};LISTS={...LDEF};
@@ -509,8 +528,9 @@ function startLists(){
 }
 function openSettings(){show("settings");if(!db){toast("الاتصال بالخادم غير مُعدّ");return}startLists();renderS()}
 function renderS(){
-  $("sList").innerHTML=Object.keys(LISTS).map(k=>`<button class="cc" data-k="${k}"><div class="inf"><b>${lname(k)}</b><span class="tag">${LISTS[k].length}</span><div class="m">${LISTS[k].slice(0,6).map(esc).join(" • ")}${LISTS[k].length>6?" …":""}</div></div></button>`).join("");
-  $("sList").querySelectorAll(".cc").forEach(b=>b.onclick=()=>{sKey=b.dataset.k;$("sT").textContent=lname(sKey);renderSM();$("sModal").classList.add("on")});
+  $("sList").innerHTML=Object.keys(LISTS).map(k=>`<button class="cc" data-k="${k}"><div class="inf"><b>${lname(k)}</b><span class="tag">${LISTS[k].length}</span><div class="m">${LISTS[k].slice(0,6).map(esc).join(" • ")}${LISTS[k].length>6?" …":""}</div></div></button>`).join("")+`<button class="cc" id="sCons"><div class="inf"><b>استهلاك القماش — وزن القطعة</b><span class="tag">${Object.keys(CONS.weights).length}</span><div class="m">وزن كل قطعة بالجرام لكل مقاس + نسبة الهالك، عشان السيستم يحسب القماش المطلوب</div></div></button>`;
+  $("sList").querySelectorAll(".cc[data-k]").forEach(b=>b.onclick=()=>{sKey=b.dataset.k;$("sT").textContent=lname(sKey);renderSM();$("sModal").classList.add("on")});
+  $("sCons").onclick=openCons;
 }
 function renderSM(){
   $("sChips").innerHTML=LISTS[sKey].map((x,i)=>`<span style="display:inline-flex;gap:4px"><button class="chip" data-e="${i}">${esc(x)} ✎</button><button class="chip" data-i="${i}">✕</button></span>`).join("")||'<div class="empty" style="padding:6px">القائمة فاضية</div>';
@@ -695,7 +715,7 @@ function renderOrd(){
   const q=$("orQ").value.trim().toLowerCase();
   const l=ords.filter(o=>(oDone?DONE.includes(o.status):!DONE.includes(o.status))&&(!q||[o.no,o.custName,o.facName,o.cat,...(o.lines||[]).map(x=>x.product)].join(" ").toLowerCase().includes(q)));
   $("orList").innerHTML=l.length?l.map(o=>{const c=clients.find(z=>z.id===o.custId),late=o.due&&o.due<today()&&!DONE.includes(o.status);
-    return `<button class="cc" data-id="${o.id}"><div class="av" style="${c&&c.logo?`background-image:url(${c.logo})`:""}">${c&&c.logo?"":(o.destType==="center"?"🏬":"📋")}</div><div class="inf"><b>${esc(o.destType==="center"?"السنتر — "+(o.cat||""):o.custName)}</b><span class="tag">${esc(o.status)}</span>${late?'<span class="tag ar" style="color:var(--err)">متأخر</span>':""}${o._p?'<span class="tag ar">⏳</span>':""}<div class="m">${esc(o.no)} • ${esc(o.facName||"")} • ${o.piecesTotal||0} قطعة</div><div class="m">${(o.lines||[]).map(x=>esc(x.product)+" "+esc(x.color)).join(" • ")}${o.due?" • التسليم "+esc(o.due):""}</div></div></button>`}).join(""):`<div class="empty">${ords.length?"لا توجد نتائج":"لا توجد أوردرات بعد.<br>دوس «+ أوردر جديد»."}</div>`;
+    return `<button class="cc" data-id="${o.id}"><div class="av" style="${c&&c.logo?`background-image:url(${c.logo})`:""}">${c&&c.logo?"":(o.destType==="center"?"🏬":"📋")}</div><div class="inf"><b>${esc(o.destType==="center"?"السنتر — "+(o.cat||""):o.custName)}</b><span class="tag">${esc(o.status)}</span>${late?'<span class="tag ar" style="color:var(--err)">متأخر</span>':""}${!DONE.includes(o.status)&&fabShort(o)?'<span class="tag ar" style="color:var(--err)">⚠️ قماش ناقص</span>':""}${o._p?'<span class="tag ar">⏳</span>':""}<div class="m">${esc(o.no)} • ${esc(o.facName||"")} • ${o.piecesTotal||0} قطعة</div><div class="m">${(o.lines||[]).map(x=>esc(x.product)+" "+esc(x.color)).join(" • ")}${o.due?" • التسليم "+esc(o.due):""}</div></div></button>`}).join(""):`<div class="empty">${ords.length?"لا توجد نتائج":"لا توجد أوردرات بعد.<br>دوس «+ أوردر جديد»."}</div>`;
   $("orList").querySelectorAll(".cc").forEach(b=>b.onclick=()=>{odCur=ords.find(z=>z.id===b.dataset.id);renderOD();$("odModal").classList.add("on")});
 }
 $("orQ").oninput=renderOrd;$("orBack").onclick=()=>show("dash");
@@ -705,10 +725,14 @@ function oLine(){
   r.innerHTML=`<div class="row2"><select class="lP">${opt(LISTS.products)}</select><select class="lC">${opt(LISTS.colors)}</select></div><div class="row2"><select class="lF">${opt(LISTS.fabrics,"",true)}</select><select class="lB">${opt(LISTS.blends,"",true)}</select></div><div class="m" style="margin:8px 0 4px">الكميات حسب المقاس</div><div class="szg">${LISTS.sizes.map(z=>`<label class="sz"><span>${esc(z)}</span><input inputmode="numeric" dir="ltr" data-s="${esc(z)}"></label>`).join("")}</div><div class="row2"><input class="lS" inputmode="decimal" dir="ltr" placeholder="سعر بيع القطعة (للعميل)"><button type="button" class="chip lX">✕ حذف المنتج</button></div><div class="m lT"></div>`;
   r.querySelector(".lX").onclick=()=>{r.remove();oCalc()};$("oLines").appendChild(r);
 }
+function domLines(){return [...$("oLines").children].map(r=>({r,product:r.querySelector(".lP").value,color:r.querySelector(".lC").value,fabric:r.querySelector(".lF").value,blend:r.querySelector(".lB").value,sizes:[...r.querySelectorAll(".szg input")].map(i=>({s:i.dataset.s,q:num(i.value)})).filter(x=>x.q>0),sp:num(r.querySelector(".lS").value)}))}
 function oCalc(){
-  let pcs=0,mf=0,sl=0;const fac=facs.find(f=>f.id===$("oFac").value);
-  [...$("oLines").children].forEach(r=>{const n=[...r.querySelectorAll(".szg input")].reduce((t,i)=>t+num(i.value),0),mp=((fac&&fac.prices||[]).find(p=>p.p===r.querySelector(".lP").value)||{}).v||0,sp=num(r.querySelector(".lS").value);pcs+=n;mf+=n*mp;sl+=n*sp;r.querySelector(".lT").textContent=n?`${n} قطعة • سعر التصنيع ${mp||"غير محدد"}${sp?" • بيع "+rd(n*sp):""}`:""});
-  $("oSum").textContent=`إجمالي القطع: ${pcs} • تكلفة التصنيع التقديرية: ${rd(mf)}${sl?" • قيمة البيع: "+rd(sl):""}`;return{pcs,mf,sl};
+  let pcs=0,mf=0,sl=0;const fac=facs.find(f=>f.id===$("oFac").value),L=domLines();
+  L.forEach(x=>{const n=x.sizes.reduce((t,z)=>t+z.q,0),mp=((fac&&fac.prices||[]).find(p=>p.p===x.product)||{}).v||0,k=lineKg(x.product,x.sizes);pcs+=n;mf+=n*mp;sl+=n*x.sp;
+    x.r.querySelector(".lT").textContent=n?`${n} قطعة • سعر التصنيع ${mp||"غير محدد"}${x.sp?" • بيع "+rd(n*x.sp):""} • استهلاك متوقع ${k.kg} كجم${k.miss.length?" ⚠️ وزن مقاس "+k.miss.join("، ")+" غير مسجّل":""}`:""});
+  $("oSum").textContent=`إجمالي القطع: ${pcs} • تكلفة التصنيع التقديرية: ${rd(mf)}${sl?" • قيمة البيع: "+rd(sl):""}`;
+  $("oFabSt").innerHTML=fabStatusHtml(L.filter(x=>x.sizes.length),$("oFac").value);
+  return{pcs,mf,sl};
 }
 function fabOpts(){const f=$("oFac").value;
   const a=bal("main").filter(b=>b.qty>0).map(b=>({v:"main|"+b.key,t:`[المخزن] ${b.label} — متاح ${b.qty} ${b.unit}`}));
@@ -735,7 +759,7 @@ $("oSave").onclick=()=>{
   for(const r of $("oLines").children){
     const sizes=[...r.querySelectorAll(".szg input")].map(i=>({s:i.dataset.s,q:num(i.value)})).filter(x=>x.q>0),n=sizes.reduce((t,x)=>t+x.q,0);if(!n)continue;
     const product=r.querySelector(".lP").value;
-    lines.push({product,color:r.querySelector(".lC").value,fabric:r.querySelector(".lF").value,blend:r.querySelector(".lB").value,sizes,pieces:n,mfgPrice:((fac.prices||[]).find(p=>p.p===product)||{}).v||0,salePrice:num(r.querySelector(".lS").value)});
+    lines.push({product,color:r.querySelector(".lC").value,fabric:r.querySelector(".lF").value,blend:r.querySelector(".lB").value,sizes,pieces:n,expKg:lineKg(product,sizes).kg,mfgPrice:((fac.prices||[]).find(p=>p.p===product)||{}).v||0,salePrice:num(r.querySelector(".lS").value)});
   }
   if(!lines.length)return err("ضيف منتج واحد على الأقل بكميات.");
   const used={},fab=[];
@@ -757,7 +781,7 @@ $("oSave").onclick=()=>{
 };
 function renderOD(){
   const o=odCur;if(!o)return;
-  $("odBody").innerHTML=`<h3>${esc(o.no)} — ${esc(o.destType==="center"?"السنتر ("+(o.cat||"")+")":o.custName)}</h3><div class="m">المصنع: ${esc(o.facName)} • الموسم: ${esc(o.season||"-")} • التاريخ: ${esc(o.date)}${o.due?" • التسليم: "+esc(o.due):""}</div><div class="m"><b>الحالة: ${esc(o.status)}</b></div>${(o.lines||[]).map(x=>`<div class="itm"><b>${esc(x.product)} — ${esc(x.color)}</b>${x.fabric?` <span class="m">(${esc(x.fabric)} ${esc(x.blend||"")})</span>`:""}<div class="m">${x.sizes.map(z=>esc(z.s)+": "+z.q).join(" • ")}</div><div class="m">${x.pieces} قطعة • سعر التصنيع ${x.mfgPrice||"غير محدد"}${x.salePrice?" • سعر البيع "+x.salePrice:""}</div></div>`).join("")}<div class="m"><b>إجمالي القطع: ${o.piecesTotal} • تكلفة التصنيع التقديرية: ${o.mfgEst}${o.saleTotal?" • قيمة البيع: "+o.saleTotal:""}</b></div>${(o.fabric||[]).length?'<div class="m" style="margin-top:8px"><b>الخامات المخصصة:</b></div>'+o.fabric.map(f=>`<div class="m">• ${esc(f.label)} — ${f.qty} ${esc(f.unit)} (${f.src==="main"?"اتصرفت من المخزن":"من رصيد المصنع"})</div>`).join(""):""}${o.notes?`<div class="m">ملاحظات: ${esc(o.notes)}</div>`:""}<div class="m" style="margin-top:8px"><b>سجل الحالات:</b></div>${(o.history||[]).map(h=>`<div class="m">• ${esc(h.s)} — ${new Date(h.at).toLocaleString("ar-EG")} — ${esc(h.by)}</div>`).join("")}`;
+  $("odBody").innerHTML=`<h3>${esc(o.no)} — ${esc(o.destType==="center"?"السنتر ("+(o.cat||"")+")":o.custName)}</h3><div class="m">المصنع: ${esc(o.facName)} • الموسم: ${esc(o.season||"-")} • التاريخ: ${esc(o.date)}${o.due?" • التسليم: "+esc(o.due):""}</div><div class="m"><b>الحالة: ${esc(o.status)}</b></div>${(o.lines||[]).map(x=>`<div class="itm"><b>${esc(x.product)} — ${esc(x.color)}</b>${x.fabric?` <span class="m">(${esc(x.fabric)} ${esc(x.blend||"")})</span>`:""}<div class="m">${x.sizes.map(z=>esc(z.s)+": "+z.q).join(" • ")}</div><div class="m">${x.pieces} قطعة • سعر التصنيع ${x.mfgPrice||"غير محدد"}${x.salePrice?" • سعر البيع "+x.salePrice:""}</div></div>`).join("")}<div class="m"><b>إجمالي القطع: ${o.piecesTotal} • تكلفة التصنيع التقديرية: ${o.mfgEst}${o.saleTotal?" • قيمة البيع: "+o.saleTotal:""}</b></div><div class="m" style="margin-top:8px"><b>حالة توفر القماش:</b></div>${fabStatusHtml(o.lines||[],o.fac)}${(o.fabric||[]).length?'<div class="m" style="margin-top:8px"><b>الخامات المخصصة:</b></div>'+o.fabric.map(f=>`<div class="m">• ${esc(f.label)} — ${f.qty} ${esc(f.unit)} (${f.src==="main"?"اتصرفت من المخزن":"من رصيد المصنع"})</div>`).join(""):""}${o.notes?`<div class="m">ملاحظات: ${esc(o.notes)}</div>`:""}<div class="m" style="margin-top:8px"><b>سجل الحالات:</b></div>${(o.history||[]).map(h=>`<div class="m">• ${esc(h.s)} — ${new Date(h.at).toLocaleString("ar-EG")} — ${esc(h.by)}</div>`).join("")}`;
   $("odSt").innerHTML=STAT.map(x=>`<option ${x===o.status?"selected":""}>${x}</option>`).join("");
   $("odSet").style.display=$("odSt").style.display=$("odCancelO").style.display=o.status==="ملغي"?"none":"block";
 }
@@ -769,6 +793,63 @@ $("odCancelO").onclick=()=>{const r=(prompt("سبب إلغاء الأوردر (�
   if(!confirm("إلغاء الأوردر؟ لو كنت صرفت خامات للمصنع سجّلها كمرتجع من «المخزن»."))return;
   fb.FS.updateDoc(fb.FS.doc(db,"orders",odCur.id),{status:"ملغي",cancelReason:r,history:fb.FS.arrayUnion({s:"ملغي: "+r,at:Date.now(),by:who()})}).then(()=>toast("تم إلغاء الأوردر")).catch(()=>toast("تعذّر الحفظ"));
   audit(odCur.id,"cancel",{status:odCur.status},{status:"ملغي",reason:r},"orders")};
+
+// ===== استهلاك القماش + الحاسبة =====
+const CONS={weights:{},wastePct:0};let unsubK=null,kDraft={},cmSel=null;
+function startCons(){if(unsubK||!db)return;unsubK=fb.FS.onSnapshot(fb.FS.doc(db,"settings","consumption"),d=>{const x=d.exists()?d.data():{};CONS.weights=x.weights||{};CONS.wastePct=num(x.wastePct);
+  if($("settings").classList.contains("on"))renderS();
+  if($("orders").classList.contains("on")){renderOrd();if(odCur&&$("odModal").classList.contains("on"))renderOD()}
+  if($("oModal").classList.contains("on"))oCalc()})}
+function lineKg(product,sizes){const w=CONS.weights[product]||{};let kg=0;const miss=[];(sizes||[]).forEach(x=>{const g=num(w[x.s]);if(g>0)kg+=x.q*g/1000;else miss.push(x.s)});return{kg:rd(kg*(1+num(CONS.wastePct)/100)),miss}}
+function fabGroups(lines){const g={},un=[];
+  (lines||[]).forEach(x=>{const k=lineKg(x.product,x.sizes),kg=x.expKg!=null?x.expKg:k.kg;
+    if(!x.fabric){un.push(x.product);return}
+    const key=["خامة",x.fabric,x.blend||"",x.color].join("|"),o=g[key]||(g[key]={key,label:[x.fabric,x.blend,x.color].filter(Boolean).join(" "),kg:0,prods:[],miss:[]});
+    o.kg=rd(o.kg+kg);o.prods.push(x.product);if(x.expKg==null)o.miss.push(...k.miss)});
+  return{groups:Object.values(g),un}}
+function fabStatusHtml(lines,facId){
+  const fac=facs.find(f=>f.id===facId),fn=fac?fac.name:"المصنع",{groups,un}=fabGroups(lines);
+  const rows=groups.map(o=>{const a=balOf("main",o.key),b=facId?balOf(facId,o.key):0,t=rd(a+b),w=`${o.label} (${[...new Set(o.prods)].join("، ")})`,where=`المخزن ${a} • ${fn} ${b}`,ms=o.miss.length?` ⚠️ وزن مقاس ${[...new Set(o.miss)].join("، ")} غير مسجّل`:"";
+    if(!o.kg)return `<div class="m">⚪ ${esc(w)}: سجّل وزن القطعة في الإعدادات عشان أحسب المطلوب${esc(ms)}</div>`;
+    if(t>=o.kg)return `<div class="m" style="color:#7ddc8a">🟢 ${esc(w)}: المطلوب ${o.kg} كجم — متوفر (${esc(where)})${esc(ms)}</div>`;
+    if(t>0)return `<div class="m" style="color:#f0b060">🟠 ${esc(w)}: المطلوب ${o.kg} كجم — ناقص ${rd(o.kg-t)} كجم (${esc(where)})${esc(ms)}</div>`;
+    return `<div class="m" style="color:var(--err)">🔴 ${esc(w)}: المطلوب ${o.kg} كجم — لم يتم توفير قماشه بعد${esc(ms)}</div>`});
+  un.forEach(p=>rows.push(`<div class="m">⚪ ${esc(p)}: حدد نوع الخامة عشان أتأكد من توفرها</div>`));
+  return rows.join("");
+}
+function fabShort(o){return fabGroups(o.lines).groups.some(g=>g.kg>0&&rd(balOf("main",g.key)+balOf(o.fac,g.key))<g.kg)}
+function openCons(){kDraft={};$("kProd").innerHTML=opt(LISTS.products);$("kProd").dataset.cur="";$("kWaste").value=CONS.wastePct||"";kFill();$("kModal").classList.add("on")}
+function kStash(){const p=$("kProd").dataset.cur;if(!p)return;const o={};$("kGrid").querySelectorAll("input").forEach(i=>o[i.dataset.s]=num(i.value));kDraft[p]=o}
+function kFill(){const p=$("kProd").value,w=kDraft[p]||CONS.weights[p]||{};$("kProd").dataset.cur=p;$("kGrid").innerHTML=LISTS.sizes.map(z=>`<label class="sz"><span>${esc(z)}</span><input inputmode="decimal" dir="ltr" data-s="${esc(z)}" placeholder="جرام" value="${num(w[z])>0?esc(w[z]):""}"></label>`).join("")}
+$("kProd").onchange=()=>{kStash();kFill()};$("kDone").onclick=()=>$("kModal").classList.remove("on");
+$("kSave").onclick=()=>{kStash();const weights={...kDraft},wp=num($("kWaste").value);
+  fb.FS.setDoc(fb.FS.doc(db,"settings","consumption"),{weights,wastePct:wp},{merge:true}).then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
+  audit("consumption","update",null,{products:Object.keys(weights),wastePct:wp},"settings");$("kModal").classList.remove("on");toast("تم الحفظ على الجهاز…")};
+function cmProds(){return Object.keys(CONS.weights).filter(p=>Object.values(CONS.weights[p]||{}).some(g=>num(g)>0))}
+function openCalc(){
+  const ps=cmProds();if(!ps.length){toast("سجّل وزن القطع الأول من الإعدادات ← استهلاك القماش");return}
+  $("cmProd").innerHTML=opt(ps);
+  const items=[{v:"",t:"— اكتب الكمية يدوي —"}];
+  bal("main").filter(b=>b.qty>0&&b.unit==="كيلو").forEach(b=>items.push({v:b.qty,t:`[المخزن] ${b.label} — ${b.qty} كيلو`}));
+  activeFacs().forEach(f=>bal(f.id).filter(b=>b.qty>0&&b.unit==="كيلو").forEach(b=>items.push({v:b.qty,t:`[${f.name}] ${b.label} — ${b.qty} كيلو`})));
+  $("cmItem").innerHTML=items.map(x=>`<option value="${x.v}">${esc(x.t)}</option>`).join("");
+  $("cmKg").value="";cmSel=null;cmSizes();$("cmModal").classList.add("on");
+}
+function cmSizes(){
+  const p=$("cmProd").value,w=CONS.weights[p]||{},av=LISTS.sizes.filter(z=>num(w[z])>0);
+  cmSel=cmSel?new Set([...cmSel].filter(z=>av.includes(z))):new Set(av);
+  $("cmSizes").innerHTML=av.map(z=>`<button class="chip ${cmSel.has(z)?"on":""}" data-z="${esc(z)}">${esc(z)}</button>`).join("");
+  $("cmSizes").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{const z=b.dataset.z;cmSel.has(z)?cmSel.delete(z):cmSel.add(z);cmSizes()});
+  cmRes();
+}
+function cmRes(){
+  const p=$("cmProd").value,w=CONS.weights[p]||{},kg=num($("cmKg").value),f=1+num(CONS.wastePct)/100,sel=[...(cmSel||[])];
+  if(!kg||!sel.length){$("cmRes").innerHTML='<div class="m">اكتب كمية القماش واختار المقاسات.</div>';return}
+  const sum=sel.reduce((t,z)=>t+num(w[z]),0)/1000*f,n=Math.floor(kg/sum);
+  $("cmRes").innerHTML=`<div class="m"><b>لو الإنتاج متوزع بالتساوي: ≈ ${n} قطعة من كل مقاس (${sel.map(esc).join("، ")}) — الإجمالي ≈ ${n*sel.length} قطعة.</b></div><div class="m" style="margin-top:8px">لو القماش كله في مقاس واحد: ${sel.map(z=>esc(z)+" ← ≈ "+Math.floor(kg/(num(w[z])/1000*f))+" قطعة").join(" • ")}</div>${CONS.wastePct?`<div class="m">محسوب بهالك ${CONS.wastePct}٪</div>`:""}`;
+}
+$("cmProd").onchange=()=>{cmSel=null;cmSizes()};$("cmItem").onchange=()=>{$("cmKg").value=$("cmItem").value;cmRes()};$("cmKg").oninput=cmRes;
+$("cmClose").onclick=()=>$("cmModal").classList.remove("on");$("stCalc").onclick=openCalc;
 init2().catch(()=>{authReady=true;$("setup").textContent="⚠️ تعذّر الاتصال بالخادم. تأكد من الإنترنت ثم حدّث الصفحة.";route()});
 if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
