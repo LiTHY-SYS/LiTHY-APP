@@ -136,7 +136,7 @@ html[dir=rtl] .eye{right:auto;left:0}
 <div id="dash" class="screen">
   <div class="top">
     <div class="brand"><i></i>EL-LITHY</div>
-    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v12</span><button id="out">خروج</button></div>
+    <div class="who"><span id="me"></span><span id="ver" style="font-size:11px;color:var(--mut)">v13</span><button id="out">خروج</button></div>
   </div>
   <div class="grid" id="grid"></div>
 </div>
@@ -302,6 +302,32 @@ html[dir=rtl] .eye{right:auto;left:0}
     <div class="acts"><button id="odClose">إغلاق</button><button id="odCancelO">إلغاء الأوردر</button><button class="gold" id="odSet">تحديث الحالة</button></div>
   </div></div>
 </div>
+<div id="center" class="screen">
+  <div class="top"><div class="brand"><button id="ceBack" style="border:0;font-size:22px">→</button>السنتر</div><div style="display:flex;gap:8px"><button class="chip" id="ceOp">+ رصيد</button><button class="gold" id="ceCt">🧾 جرد ومبيعات</button></div></div>
+  <div class="bar"><input id="ceQ" placeholder="بحث بالمنتج أو اللون أو الفئة..." autocomplete="off"><div class="chips" id="ceTabs"></div><div class="chips" id="ceCats"></div></div>
+  <div class="list" id="ceList"></div>
+  <div class="modal" id="cOpModal"><div class="sheet">
+    <h3>إضافة رصيد للسنتر</h3>
+    <div class="empty" style="text-align:right;padding:4px 0">للبضاعة اللي كانت موجودة قبل استخدام السيستم، أو أي بضاعة دخلت من غير أوردر. بضاعة الأوردرات بتدخل لوحدها لما تسجّل الاستلام.</div>
+    <label>الفئة</label><select id="opCat"></select>
+    <div class="row2"><div><label>المنتج</label><select id="opProd"></select></div><div><label>اللون</label><select id="opCol"></select></div></div>
+    <label>الكميات حسب المقاس</label><div class="szg" id="opSz"></div>
+    <div class="row2"><div><label>تكلفة القطعة (اختياري)</label><input id="opCost" inputmode="decimal" dir="ltr"></div><div><label>التاريخ</label><input id="opD" type="date" dir="ltr"></div></div>
+    <label>ملاحظة</label><input id="opN">
+    <div class="err" id="opErr"></div>
+    <div class="acts"><button id="opCancel">إلغاء</button><button class="gold" id="opSave">حفظ</button></div>
+  </div></div>
+  <div class="modal" id="cCtModal"><div class="sheet">
+    <h3>جرد السنتر وتسجيل المبيعات</h3>
+    <div class="empty" style="text-align:right;padding:4px 0">اكتب الكمية الفعلية الموجودة دلوقتي لكل مقاس. الفرق عن رصيد السيستم بيتسجّل مبيعات.</div>
+    <div class="row2"><div><label>الفئة</label><select id="ctCat"></select></div><div><label>المنتج</label><select id="ctProd"></select></div></div>
+    <div id="ctCards"></div>
+    <div class="row2"><div><label>سعر بيع القطعة</label><input id="ctPrice" inputmode="decimal" dir="ltr"></div><div><label>تاريخ الجرد</label><input id="ctD" type="date" dir="ltr"></div></div>
+    <div class="empty" id="ctSum" style="text-align:right;padding:8px 0"></div>
+    <div class="err" id="ctErr"></div>
+    <div class="acts"><button id="ctCancel">إلغاء</button><button class="gold" id="ctSave">حفظ الجرد</button></div>
+  </div></div>
+</div>
 <div class="toast" id="toast"></div>
 <div class="veil" id="veil"></div>
 
@@ -390,7 +416,7 @@ $("form").onsubmit = async e => {
 
 $("out").onclick = async () => {
   if(unsubC){unsubC();unsubC=null}
-  if(unsubF){unsubF();unsubF=null}if(unsubS){unsubS();unsubS=null}if(unsubM){unsubM();unsubM=null}if(unsubO){unsubO();unsubO=null}if(unsubK){unsubK();unsubK=null}if(unsubY){unsubY();unsubY=null}if(unsubR){unsubR();unsubR=null}if(unsubL){unsubL();unsubL=null}if(unsubP){unsubP();unsubP=null}
+  if(unsubF){unsubF();unsubF=null}if(unsubS){unsubS();unsubS=null}if(unsubM){unsubM();unsubM=null}if(unsubO){unsubO();unsubO=null}if(unsubK){unsubK();unsubK=null}if(unsubY){unsubY();unsubY=null}if(unsubR){unsubR();unsubR=null}if(unsubCM){unsubCM();unsubCM=null}if(unsubPr){unsubPr();unsubPr=null}if(unsubL){unsubL();unsubL=null}if(unsubP){unsubP();unsubP=null}
   if(auth) await fb.AU.signOut(auth);
   $("dash").classList.remove("in"); show("login");
 };
@@ -411,7 +437,7 @@ const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2600)}
 const who=()=>user?user.email.split("@")[0]:"?";
 function audit(docId,action,before,after,col="clients"){try{fb.FS.addDoc(fb.FS.collection(db,"audit"),{col,docId,action,by:who(),at:fb.FS.serverTimestamp(),before:before||null,after:after||null}).catch(()=>{})}catch(e){}}
-document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===0?openOrders():i===1?openClients():i===2?openFactories():i===3?openStock():i===4?openPurchases():i===8?openSettings():toast("هذا القسم قيد البناء"));
+document.querySelectorAll("#grid .tile").forEach((b,i)=>b.onclick=()=>i===5?openCenter():i===0?openOrders():i===1?openClients():i===2?openFactories():i===3?openStock():i===4?openPurchases():i===8?openSettings():toast("هذا القسم قيد البناء"));
 function openClients(){
   show("clients");
   if(!db){toast("الاتصال بالخادم غير مُعدّ");return}
@@ -780,7 +806,7 @@ $("oAddLine").onclick=()=>oLine();$("oAddFab").onclick=oFabRow;$("oCancel").oncl
 $("orAdd").onclick=()=>{
   $("oErr").textContent="";$("oNotes").value="";$("oDue").value="";$("oDate").value=today();$("oSeason").value=seasonNow();$("oDestT").value="customer";oDestToggle();
   $("oCust").innerHTML=clients.filter(c=>c.status!=="archived").map(c=>`<option value="${c.id}">${esc(c.name)}${c.org?" — "+esc(c.org):""}</option>`).join("")||'<option value="">سجّل عميل من «العملاء» الأول</option>';
-  $("oCat").innerHTML=opt(LISTS.cats);$("oDep").value="";$("oRcpt").value="";$("oPayM").innerHTML=opt(LISTS.pay);
+  $("oCat").innerHTML=catOptions();$("oDep").value="";$("oRcpt").value="";$("oPayM").innerHTML=opt(LISTS.pay);
   $("oFac").innerHTML=activeFacs().map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("")||'<option value="">سجّل مصنع من «المصانع» الأول</option>';
   $("oLines").innerHTML="";$("oFab").innerHTML="";oLine();oCalc();$("oModal").classList.add("on");
 };
@@ -805,7 +831,8 @@ $("oSave").onclick=()=>{
   const dep=dt==="customer"?num($("oDep").value):0;if(dep<0)return err("العربون مش صح.");if(c.sl>0&&dep>c.sl)return err("العربون أكبر من قيمة الأوردر.");
   let no,t=0;do{const d=new Date();no="OR-"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+Math.floor(100+Math.random()*900)}while(ords.some(o=>o.no===no)&&++t<8);
   const date=$("oDate").value||today(),now=fb.FS.serverTimestamp(),ref=fb.FS.doc(fb.FS.collection(db,"orders"));
-  const data={no,date,due:$("oDue").value,season:$("oSeason").value.trim(),destType:dt,custId:dt==="customer"?cust.id:"",custName:dt==="customer"?cust.name+(cust.org?" — "+cust.org:""):"",cat:dt==="center"?$("oCat").value:"",fac:fid,facName:fac.name,lines,fabric:fab,piecesTotal:c.pcs,mfgEst:rd(c.mf),saleTotal:rd(c.sl),notes:$("oNotes").value.trim(),status:"جديد",history:[{s:"جديد",at:Date.now(),by:who()}],createdAt:now,createdBy:who()};
+  const cv=$("oCat").value,catId=dt==="center"&&cv.startsWith("c:")?cv.slice(2):"",catLabel=dt==="center"?(catId?((clients.find(z=>z.id===catId)||{}).name||""):cv.slice(2)):"";
+  const data={no,date,due:$("oDue").value,season:$("oSeason").value.trim(),destType:dt,custId:dt==="customer"?cust.id:"",custName:dt==="customer"?cust.name+(cust.org?" — "+cust.org:""):"",cat:dt==="center"?catLabel:"",catId:dt==="center"?catId:"",fac:fid,facName:fac.name,lines,fabric:fab,piecesTotal:c.pcs,mfgEst:rd(c.mf),saleTotal:rd(c.sl),notes:$("oNotes").value.trim(),status:"جديد",history:[{s:"جديد",at:Date.now(),by:who()}],createdAt:now,createdBy:who()};
   const b=fb.FS.writeBatch(db);b.set(ref,data);
   if(dep>0){const pr=fb.FS.doc(fb.FS.collection(db,"payments"));b.set(pr,{orderId:ref.id,orderNo:no,partyId:data.custId,party:data.custName,amount:dep,date,method:$("oPayM").value,receiptNo:$("oRcpt").value.trim(),note:"عربون",image:"",type:"deposit",status:"active",createdAt:now,createdBy:who()});audit(pr.id,"create",null,{amount:dep,order:no,type:"deposit"},"payments")}
   fab.forEach(f=>{if(f.src!=="main")return;const base={date,key:f.key,label:f.label,unit:f.unit,note:"أوردر "+no,ref:ref.id,type:"issue",createdAt:now,createdBy:who()};
@@ -957,6 +984,8 @@ $("rcSave").onclick=()=>{
   lines.forEach(l=>{if(!l.fabric){nowt.push(l.product);return}if(!(l.expKg>0)){nowt.push(l.product);return}const key=["خامة",l.fabric,l.blend,l.color].join("|");cons[key]=rd((cons[key]||0)+l.expKg)});
   Object.keys(cons).forEach(key=>{const meta=moves.find(x=>x.key===key),parts=key.split("|");
     b.set(fb.FS.doc(fb.FS.collection(db,"stock_moves")),{date,key,label:meta?meta.label:parts.slice(1).filter(Boolean).join(" "),unit:"كيلو",qty:-cons[key],loc:o.fac,type:"consume",ref:ref.id,note:"استلام أوردر "+o.no,createdAt:now,createdBy:who()})});
+  if(o.destType==="center")lines.forEach(l=>{const ac=l.fabric?avgC(["خامة",l.fabric,l.blend,l.color].join("|")):0,unit=(l.mfgPrice||0)+(l.good&&l.expKg?(l.expKg/l.good)*ac:0);
+    l.sizes.forEach(z=>b.set(fb.FS.doc(fb.FS.collection(db,"center_moves")),{date,product:l.product,color:l.color,size:z.s,qty:z.q,cat:o.cat||"",catId:o.catId||"",type:"in",unitCost:rd(unit),ref:ref.id,note:"استلام أوردر "+o.no,createdAt:now,createdBy:who()}))});
   b.commit().then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
   audit(ref.id,"create",null,{order:o.no,pieces:lines.reduce((t,l)=>t+l.good,0)},"receipts");
   $("rcModal").classList.remove("on");toast(nowt.length?"اتسجّل الاستلام. ملحوظة: ما اتخصمش قماش لـ "+[...new Set(nowt)].join("، ")+" (نوع الخامة أو الوزن مش مسجّل).":"تم الحفظ على الجهاز…");
@@ -1006,6 +1035,94 @@ $("fxSave").onclick=()=>{
   fb.FS.setDoc(ref,{factoryId:f.id,facName:f.name,kind:fxKind,amount:a,date,method:fxKind==="pay"?$("fxM").value:"",category:fxKind==="exp"?$("fxC").value:"",receiptNo:$("fxR").value.trim(),note:$("fxN").value.trim(),orderId:oid,orderNo:od?od.no:"",image:fxImgV,status:"active",createdAt:fb.FS.serverTimestamp(),createdBy:who()}).then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
   audit(ref.id,"create",null,{factory:f.name,kind:fxKind,amount:a},"fledger");
   $("fxModal").classList.remove("on");toast("تم الحفظ على الجهاز…");
+};
+
+// ===== السنتر =====
+const CPRICE={};let cmoves=[],unsubCM=null,unsubPr=null,ceTab="bal",ceCat="all",ceSeason="all";
+const CTYPE={in:"استلام من مصنع",open:"رصيد",sale:"بيع (جرد)",adjust:"تسوية"};
+const ckey=m=>m.catId?"c:"+m.catId:"t:"+(m.cat||"");
+const seasonOf=d=>{const y=+(d||"").slice(0,4),mo=+(d||"").slice(5,7);return !y?"":mo>=6?y+"/"+(y+1):(y-1)+"/"+y};
+function catOptions(){return LISTS.cats.map(c=>`<option value="t:${esc(c)}">${esc(c)}</option>`).join("")+clients.filter(c=>c.status!=="archived"&&(c.type==="school"||c.type==="nursery")).map(c=>`<option value="c:${c.id}">🏫 ${esc(c.name)}</option>`).join("")}
+function catInfo(v){if(v.startsWith("c:")){const c=clients.find(z=>z.id===v.slice(2))||{};return{cat:c.name||"",catId:v.slice(2)}}return{cat:v.slice(2),catId:""}}
+const catName=ck=>ck.startsWith("c:")?((clients.find(z=>z.id===ck.slice(2))||{}).name||"مدرسة"):(ck.slice(2)||"غير محدد");
+function startCM(){
+  if(unsubCM||!db)return;
+  unsubCM=fb.FS.onSnapshot(fb.FS.collection(db,"center_moves"),sn=>{cmoves=sn.docs.map(d=>({id:d.id,...d.data()}));if($("center").classList.contains("on"))renderCenter()},()=>toast("تعذّر تحميل السنتر"));
+  unsubPr=fb.FS.onSnapshot(fb.FS.doc(db,"settings","prices"),d=>{const x=d.exists()?d.data().prices||{}:{};Object.keys(CPRICE).forEach(k=>delete CPRICE[k]);Object.assign(CPRICE,x)});
+}
+function cBal(){const b={};cmoves.forEach(m=>{const k=ckey(m)+"|"+m.product+"|"+m.color;const o=b[k]||(b[k]={ck:ckey(m),product:m.product,color:m.color,sizes:{},qty:0,cq:0,cv:0});o.sizes[m.size]=(o.sizes[m.size]||0)+m.qty;o.qty+=m.qty;if((m.type==="in"||m.type==="open")&&m.unitCost>0){o.cq+=m.qty;o.cv+=m.qty*m.unitCost}});return Object.values(b)}
+function openCenter(){show("center");if(!db){toast("الاتصال بالخادم غير مُعدّ");return}startLists();startClients();startCM();renderCenter()}
+function renderCenter(){
+  const B=cBal();
+  $("ceTabs").innerHTML=[["bal","الجرد الحالي"],["mov","الحركات"],["sum","ملخص المواسم"]].map(([k,t])=>`<button class="chip ${ceTab===k?"on":""}" data-t="${k}">${t}</button>`).join("");
+  $("ceTabs").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{ceTab=b.dataset.t;renderCenter()});
+  const cks=[...new Set(cmoves.map(ckey))];
+  $("ceCats").innerHTML=["all",...cks].map(k=>`<button class="chip ${ceCat===k?"on":""}" data-k="${esc(k)}">${k==="all"?"كل الفئات":esc(catName(k))}</button>`).join("");
+  $("ceCats").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{ceCat=b.dataset.k;renderCenter()});
+  const q=$("ceQ").value.trim().toLowerCase(),L=$("ceList"),szs=o=>LISTS.sizes.filter(z=>o[z]).map(z=>esc(z)+": "+o[z]).join(" • ");
+  const logo=ck=>{const c=ck.startsWith("c:")?clients.find(z=>z.id===ck.slice(2)):null;return c&&c.logo?`background-image:url(${c.logo})`:""};
+  if(ceTab==="bal"){
+    const l=B.filter(g=>g.qty!==0&&(ceCat==="all"||g.ck===ceCat)&&(!q||[g.product,g.color,catName(g.ck)].join(" ").toLowerCase().includes(q))).sort((a,b)=>a.ck.localeCompare(b.ck)||a.product.localeCompare(b.product,"ar"));
+    const tot=l.reduce((t,g)=>t+g.qty,0);
+    L.innerHTML=l.length?`<div class="m">إجمالي القطع في السنتر: <b>${tot}</b></div>`+l.map(g=>{const ac=g.cq>0?g.cv/g.cq:0;return `<div class="cc"><div class="av" style="${logo(g.ck)}">${logo(g.ck)?"":"🏬"}</div><div class="inf"><b>${esc(g.product)} — ${esc(g.color)}</b><span class="tag">${g.qty} قطعة</span><span class="tag ar">${esc(catName(g.ck))}</span><div class="m">${szs(g.sizes)}</div>${ac?`<div class="m">متوسط تكلفة القطعة ${rd(ac)} • قيمة المخزون ${rd(ac*g.qty)}</div>`:""}</div></div>`}).join(""):'<div class="empty">السنتر فاضي.<br>دوس «+ رصيد» لتسجيل البضاعة الموجودة، أو استلم أوردر للسنتر.</div>';
+  }else if(ceTab==="mov"){
+    const l=cmoves.filter(m=>(ceCat==="all"||ckey(m)===ceCat)&&(!q||[m.product,m.color,m.cat].join(" ").toLowerCase().includes(q))).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,150);
+    L.innerHTML=l.length?l.map(m=>`<div class="cc"><div class="inf"><b>${esc(m.product)} — ${esc(m.color)} — مقاس ${esc(m.size)}</b><span class="tag">${m.qty>0?"+":""}${m.qty}</span><span class="tag ar">${CTYPE[m.type]||""}</span><div class="m">${esc(m.date)} • ${esc(catName(ckey(m)))}${m.type==="sale"&&m.unitPrice?" • سعر "+m.unitPrice:""}${m.note?" • "+esc(m.note):""}</div></div></div>`).join(""):'<div class="empty">لا توجد حركات بعد.</div>';
+  }else{
+    const seasons=[...new Set(cmoves.map(m=>seasonOf(m.date)).filter(Boolean))].sort();
+    const M=cmoves.filter(m=>(ceCat==="all"||ckey(m)===ceCat)&&(ceSeason==="all"||seasonOf(m.date)===ceSeason)),g={};
+    M.forEach(m=>{const k=ckey(m)+"|"+m.product,o=g[k]||(g[k]={ck:ckey(m),product:m.product,add:0,sold:0,rev:0,cost:0,sz:{},rem:{}});
+      if(m.type==="sale"){o.sold+=-m.qty;o.rev+=-m.qty*(m.unitPrice||0);o.cost+=-m.qty*(m.unitCost||0);o.sz[m.size]=(o.sz[m.size]||0)-m.qty}else if(m.type==="in"||m.type==="open")o.add+=m.qty});
+    B.forEach(x=>{const o=g[x.ck+"|"+x.product];if(o)Object.keys(x.sizes).forEach(z=>{if(x.sizes[z])o.rem[z]=(o.rem[z]||0)+x.sizes[z]})});
+    const rows=Object.values(g),T=rows.reduce((t,o)=>({add:t.add+o.add,sold:t.sold+o.sold,rev:t.rev+o.rev,cost:t.cost+o.cost}),{add:0,sold:0,rev:0,cost:0});
+    L.innerHTML=`<div class="chips">${["all",...seasons].map(x=>`<button class="chip ${ceSeason===x?"on":""}" data-s="${x}">${x==="all"?"كل المواسم":x}</button>`).join("")}</div><div class="itm"><b>الإجمالي ${ceSeason==="all"?"":"(موسم "+ceSeason+")"}</b><div class="m">أُضيف ${T.add} • اتباع ${T.sold} • إيراد ${rd(T.rev)} • تكلفة ${rd(T.cost)} • <b>ربح ${rd(T.rev-T.cost)}</b></div></div>`+(rows.map(o=>`<div class="itm"><b>${esc(o.product)} — ${esc(catName(o.ck))}</b><div class="m">أُضيف ${o.add} • اتباع ${o.sold} • إيراد ${rd(o.rev)} • ربح ${rd(o.rev-o.cost)}</div><div class="m">المبيع حسب المقاس: ${szs(o.sz)||"-"}</div><div class="m">الباقي حسب المقاس: ${szs(o.rem)||"-"}</div></div>`).join("")||'<div class="empty">لا توجد بيانات.</div>');
+    L.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ceSeason=b.dataset.s;renderCenter()});
+  }
+}
+$("ceQ").oninput=renderCenter;$("ceBack").onclick=()=>show("dash");
+// ---- إضافة رصيد ----
+function opSizes(){$("opSz").innerHTML=LISTS.sizes.map(z=>`<label class="sz"><span>${esc(z)}</span><input inputmode="numeric" dir="ltr" data-s="${esc(z)}"></label>`).join("")}
+$("ceOp").onclick=()=>{$("opErr").textContent="";$("opCat").innerHTML=catOptions();$("opProd").innerHTML=opt(LISTS.products);$("opCol").innerHTML=opt(LISTS.colors);opSizes();$("opCost").value="";$("opN").value="";$("opD").value=today();$("cOpModal").classList.add("on")};
+$("opCancel").onclick=()=>$("cOpModal").classList.remove("on");
+$("opSave").onclick=()=>{
+  const sizes=[...$("opSz").querySelectorAll("input")].map(i=>({s:i.dataset.s,q:num(i.value)})).filter(x=>x.q>0),ci=catInfo($("opCat").value);
+  if(!sizes.length)return $("opErr").textContent="اكتب كمية لمقاس واحد على الأقل.";
+  const date=$("opD").value||today(),now=fb.FS.serverTimestamp(),cost=num($("opCost").value),b=fb.FS.writeBatch(db);
+  sizes.forEach(z=>b.set(fb.FS.doc(fb.FS.collection(db,"center_moves")),{date,product:$("opProd").value,color:$("opCol").value,size:z.s,qty:z.q,cat:ci.cat,catId:ci.catId,type:"open",unitCost:cost,note:$("opN").value.trim()||"رصيد",createdAt:now,createdBy:who()}));
+  b.commit().then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
+  audit("open_"+Date.now(),"create",null,{product:$("opProd").value,pieces:sizes.reduce((t,x)=>t+x.q,0)},"center");
+  $("cOpModal").classList.remove("on");toast("تم الحفظ على الجهاز…");
+};
+// ---- الجرد وتسجيل المبيعات ----
+$("ceCt").onclick=()=>{
+  const cks=[...new Set(cmoves.map(ckey))];if(!cks.length){toast("سجّل رصيد أو استلم أوردر للسنتر الأول");return}
+  $("ctErr").textContent="";$("ctD").value=today();$("ctCat").innerHTML=cks.map(k=>`<option value="${esc(k)}">${esc(catName(k))}</option>`).join("");ctProds();$("cCtModal").classList.add("on");
+};
+function ctProds(){const ck=$("ctCat").value,ps=[...new Set(cBal().filter(g=>g.ck===ck&&g.qty>0).map(g=>g.product))];$("ctProd").innerHTML=opt(ps)||'<option value="">لا توجد بضاعة</option>';ctCards()}
+function ctCards(){
+  const ck=$("ctCat").value,pr=$("ctProd").value,G=cBal().filter(g=>g.ck===ck&&g.product===pr&&Object.values(g.sizes).some(v=>v));
+  $("ctCards").innerHTML=G.map(g=>`<div class="itm" data-c="${esc(g.color)}"><b>${esc(g.color)}</b><div class="szg">${LISTS.sizes.filter(z=>g.sizes[z]!==undefined).map(z=>`<label class="sz"><span>${esc(z)} (${g.sizes[z]})</span><input inputmode="numeric" dir="ltr" data-s="${esc(z)}" data-b="${g.sizes[z]}" value="${g.sizes[z]}"></label>`).join("")}</div></div>`).join("")||'<div class="empty">لا توجد بضاعة لهذا المنتج.</div>';
+  $("ctPrice").value=CPRICE[pr]||"";ctSum();
+}
+function ctDiffs(){const d=[];$("ctCards").querySelectorAll(".itm").forEach(c=>c.querySelectorAll("input").forEach(i=>{const b=+i.dataset.b,a=num(i.value);d.push({color:c.dataset.c,size:i.dataset.s,book:b,act:a,diff:b-a})}));return d}
+function ctSum(){const D=ctDiffs(),sold=D.filter(x=>x.diff>0).reduce((t,x)=>t+x.diff,0),extra=D.filter(x=>x.diff<0).reduce((t,x)=>t-x.diff,0),pr=num($("ctPrice").value);
+  $("ctSum").textContent=`مبيعات الجرد: ${sold} قطعة${pr?" × "+pr+" = "+rd(sold*pr):""}${extra?" • زيادة غير مبررة: "+extra+" قطعة":""}`}
+$("ctCat").onchange=ctProds;$("ctProd").onchange=ctCards;$("ctPrice").oninput=ctSum;$("ctCards").addEventListener("input",ctSum);$("ctCancel").onclick=()=>$("cCtModal").classList.remove("on");
+$("ctSave").onclick=()=>{
+  const ck=$("ctCat").value,pr=$("ctProd").value,date=$("ctD").value||today(),price=num($("ctPrice").value),D=ctDiffs(),ci=catInfo(ck),now=fb.FS.serverTimestamp();
+  if(!pr)return $("ctErr").textContent="اختار المنتج.";
+  if(D.some(x=>x.act<0))return $("ctErr").textContent="الكمية لازم تكون صفر أو أكتر.";
+  const sale=D.filter(x=>x.diff>0),extra=D.filter(x=>x.diff<0);
+  if(!sale.length&&!extra.length)return $("ctErr").textContent="مفيش فرق عن رصيد السيستم، مفيش مبيعات.";
+  if(sale.length&&!price&&!confirm("سعر البيع فاضي، الإيراد هيتحسب صفر. تكمل؟"))return;
+  if(extra.length&&!confirm("في زيادة في الجرد عن الرصيد ("+extra.map(x=>x.color+" "+x.size).join("، ")+"). هتتسجّل تسوية. تكمل؟"))return;
+  const B=cBal(),b=fb.FS.writeBatch(db),cost=c=>{const g=B.find(x=>x.ck===ck&&x.product===pr&&x.color===c);return g&&g.cq>0?rd(g.cv/g.cq):0};
+  sale.forEach(x=>b.set(fb.FS.doc(fb.FS.collection(db,"center_moves")),{date,product:pr,color:x.color,size:x.size,qty:-x.diff,cat:ci.cat,catId:ci.catId,type:"sale",unitPrice:price,unitCost:cost(x.color),note:"جرد "+date,createdAt:now,createdBy:who()}));
+  extra.forEach(x=>b.set(fb.FS.doc(fb.FS.collection(db,"center_moves")),{date,product:pr,color:x.color,size:x.size,qty:-x.diff,cat:ci.cat,catId:ci.catId,type:"adjust",note:"زيادة في الجرد",createdAt:now,createdBy:who()}));
+  b.commit().then(()=>toast("تم الحفظ على السيرفر ✓")).catch(()=>toast("تعذّر الحفظ"));
+  if(price&&price!==CPRICE[pr])fb.FS.setDoc(fb.FS.doc(db,"settings","prices"),{prices:{[pr]:price}},{merge:true}).catch(()=>{});
+  audit("count_"+Date.now(),"create",null,{product:pr,category:ci.cat,sold:sale.reduce((t,x)=>t+x.diff,0),price},"center");
+  $("cCtModal").classList.remove("on");toast("تم الحفظ على الجهاز…");
 };
 init2().catch(()=>{authReady=true;$("setup").textContent="⚠️ تعذّر الاتصال بالخادم. تأكد من الإنترنت ثم حدّث الصفحة.";route()});
 if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
